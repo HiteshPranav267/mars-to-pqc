@@ -61,7 +61,7 @@ function drawScores(received, errors) {
 
   let out = "";
   for (const s of [32, 16, 0, -16, -32]) {
-    out += `<line class="grid" x1="30" x2="658" y1="${y(s)}" y2="${y(s)}"/><text class="head" x="14" y="${y(s)}">${signed(s)}</text>`;
+    out += `<line class="grid" x1="30" x2="658" y1="${y(s)}" y2="${y(s)}"/><text class="axis" x="0" y="${y(s)}">${signed(s)}</text>`;
   }
   scores.forEach((s, i) => {
     const cls = i === peak ? "peak" : Math.abs(s) === best ? "tie" : "";

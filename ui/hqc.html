@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The code inside HQC</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="index.html">Eight bits</a>
+  <a href="mariner.html">Mariner 9 code</a>
+  <a href="photo.html">Photo</a>
+  <a href="hardware.html">Hardware</a>
+  <a href="hqc.html" aria-current="page">HQC</a>
+</nav>
+<header>
+  <h1>The code inside HQC</h1>
+  <p>HQC is a key exchange meant to survive quantum computers. Its secret arrives buried in noise, and the
+  first thing that digs it out is the same decoder again, one size up: RM(1,7), 8 bits sent as 128.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="sheet" hidden>
+  <section aria-labelledby="h-byte">
+    <h2 id="h-byte"><span>1</span> Choose what to send</h2>
+    <div class="bits eight" id="message"></div>
+    <p id="source" role="status"></p>
+    <label for="rate">Bits flipped on the way: <b id="rate-text"></b></label>
+    <input type="range" id="rate" min="0" max="50" step="1">
+    <fieldset>
+      <legend>Copies</legend>
+      <label><input type="radio" name="copies" value="1"> 1</label>
+      <label><input type="radio" name="copies" value="3"> 3 (HQC-1)</label>
+      <label><input type="radio" name="copies" value="5"> 5 (HQC-3 and HQC-5)</label>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="new-noise">New random noise</button>
+      <button type="button" id="official">Next block of real HQC-1 test data</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-copies">
+    <h2 id="h-copies"><span>2</span> The copies that arrive</h2>
+    <p class="note">128 bits each. Dark is 1. Red marks the bits that flipped, which the decoder cannot see.</p>
+    <div id="copies"></div>
+  </section>
+
+  <section aria-labelledby="h-scores">
+    <h2 id="h-scores"><span>3</span> Add them up and look for the peak</h2>
+    <p class="note">The copies are added position by position before one 7-stage transform. Noise partly
+    cancels in the sum and the signal does not.</p>
+    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
+    <p id="scores-text"></p>
+    <div id="verdict" aria-live="polite">
+      <p id="verdict-line"></p>
+      <p id="verdict-why"></p>
+    </div>
+  </section>
+</main>
+
+<footer>Every number here comes from the Rust model, compiled to WebAssembly. The test data is from the
+  <a href="https://gitlab.com/pqc-hqc/hqc">official HQC repository</a>. This is one layer of HQC and not secure on its own.</footer>
+<script src="model.js"></script>
+<script src="common.js"></script>
+<script src="hqc.js"></script>
+</body>
+</html>

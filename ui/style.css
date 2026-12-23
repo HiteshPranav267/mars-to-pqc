@@ -134,6 +134,7 @@ nav a[aria-current] { color: var(--pencil); font-weight: 600; border-color: var(
 #word32 button.flipped { color: var(--red); border-color: var(--red); border-radius: 50%; }
 #scores { width: 100%; height: auto; display: block; }
 #scores text { font-size: 11px; fill: var(--soft); text-anchor: middle; dominant-baseline: central; }
+#scores .axis { text-anchor: start; }
 #scores .grid { stroke: var(--rule); }
 .score { fill: var(--line); }
 .score.peak { fill: var(--pencil); }
@@ -161,4 +162,45 @@ figcaption { margin-top: 0.4rem; }
   .pixel .bits button { width: auto; flex: 1 1 0; max-width: 4.2rem; }
   #scores text { font-size: 19px; }
   #scores .minor { display: none; }
+}
+
+/* HQC page */
+fieldset { border: 0; padding: 0; margin: 0.8rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+legend { float: left; margin-right: 1rem; }
+#copies p { margin: 0.7rem 0 0.3rem; }
+.copy { width: 100%; height: auto; display: block; }
+.copy .one { fill: var(--pencil); }
+.copy .zero { fill: #f7faf0; }
+.copy .wrong { fill: var(--red); }
+b.bad { color: var(--red); }
+@media (max-width: 720px) {
+  .bits.eight { gap: 0.3rem; }
+  .bits.eight button { width: auto; flex: 1 1 0; }
+}
+
+/* Hardware page */
+h3 { margin: 1.5rem 0 0; font-size: 1.1rem; font-weight: 600; }
+h3 span { margin-left: 0.6rem; font-weight: 400; color: var(--soft); }
+h3 span.done { color: var(--pencil); }
+.clock { position: sticky; top: 0; z-index: 1; background: var(--pad); padding: 0.5rem 0 0.7rem; border-bottom: 1px solid var(--line); }
+.clock input { width: 100%; display: block; margin-top: 0.3rem; accent-color: var(--red); }
+.clock .actions { margin-top: 0.5rem; }
+#pipeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+#pipeline li { border: 1px solid var(--line); padding: 0.4rem 0.2rem; min-height: 3.6rem; font-size: 0.95rem; line-height: 1.2; text-align: center; display: grid; place-items: center; }
+#pipeline li.others { background: #d5e2c6; }
+#pipeline li.ours { background: var(--mark); outline: 2px solid var(--pencil); }
+#compare { width: 100%; height: auto; display: block; }
+#compare .one { fill: var(--pencil); }
+#compare .zero { fill: #f7faf0; }
+#compare .wrong { fill: var(--red); }
+#compare-text, #butterfly-text { margin: 0.5rem 0 0; min-height: 3rem; }
+#registers { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+#registers div { border: 1px solid var(--line); background: #f7faf0; text-align: center; padding: 0.1rem 0 0.2rem; }
+#registers small { display: block; color: var(--soft); font-size: 0.8rem; line-height: 1.1; }
+#registers b { display: block; min-height: 1.45em; font-weight: 600; }
+#registers div.now { background: var(--mark); border-color: var(--pencil); }
+@media (max-width: 720px) {
+  #pipeline { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #registers { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  #compare-text, #butterfly-text { min-height: 4.5rem; }
 }

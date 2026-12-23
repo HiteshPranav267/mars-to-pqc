@@ -1,0 +1,33 @@
+# Run in Linux or WSL:  sby -f formal/rm13.sby
+[tasks]
+one_flip     prove
+two_flips    broken
+reachable    cover
+
+[options]
+prove: mode prove
+prove: depth 1
+prove: expect pass
+# Two flips must fail. If this passed, the proof above would not mean anything.
+broken: mode bmc
+broken: depth 1
+broken: expect fail
+cover: mode cover
+cover: depth 1
+cover: expect pass
+
+[engines]
+prove: smtbmc
+broken: smtbmc
+cover: smtbmc
+
+[script]
+read -formal rm_encoder.sv rm13_decoder.sv rm13_proof.sv
+broken: hierarchy -check -top rm13_proof -chparam MAX_FLIPS 2
+~broken: hierarchy -check -top rm13_proof -chparam MAX_FLIPS 1
+prep -top rm13_proof
+
+[files]
+rtl/rm_encoder.sv
+rtl/rm13_decoder.sv
+formal/rm13_proof.sv

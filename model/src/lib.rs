@@ -10,6 +10,9 @@
 // Loops use plain indices on purpose: positions are what the maths is about.
 #![allow(clippy::needless_range_loop)]
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod c_api;
+pub mod hardware;
 pub mod photo;
 pub mod rm15;
 pub mod rm17;

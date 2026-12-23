@@ -157,3 +157,119 @@ pub extern "C" fn ui_photo_send(scheme: u32, error_rate: f64, seed: u32) -> usiz
 pub extern "C" fn ui_photo_equal_energy_rate(coded_rate: f64) -> f64 {
     photo::plain_rate_with_equal_energy(coded_rate)
 }
+
+// ---- The HQC page ---------------------------------------------------------------
+
+#[derive(Default)]
+struct HqcState {
+    sent: u8,
+    copies: Vec<u128>,
+}
+
+std::thread_local! {
+    static HQC: std::cell::RefCell<HqcState> = std::cell::RefCell::default();
+}
+
+/// Encodes a byte, repeats it and flips each bit with the given probability.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_send(byte: u8, copies: usize, error_rate: f64, seed: u32) {
+    let mut random = photo::Random::new(seed as u64);
+    let mut words = vec![rm17::encode(byte); copies];
+    for word in &mut words {
+        for i in 0..rm17::LENGTH {
+            if random.chance(error_rate) {
+                *word ^= 1 << i;
+            }
+        }
+    }
+    HQC.set(HqcState {
+        sent: byte,
+        copies: words,
+    });
+}
+
+/// Loads one noisy block from the official HQC-1 test file. Returns the byte that was sent.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_official(block: usize) -> u8 {
+    let file = include_str!("../tests/hqc/hqc-1.txt");
+    // A byte of one line of the file. Each byte is 2 hex digits.
+    let byte = |name: &str, index: usize| {
+        let line = file.lines().find_map(|l| l.strip_prefix(name)).unwrap();
+        u8::from_str_radix(&line[2 * index..2 * index + 2], 16).unwrap()
+    };
+    let sent = byte("encoder_in ", block);
+    let copies = (0..rm17::HQC1_COPIES)
+        .map(|copy| {
+            let start = (block * rm17::HQC1_COPIES + copy) * 16;
+            rm17::from_bytes(std::array::from_fn(|i| byte("decoder_in ", start + i)))
+        })
+        .collect();
+    HQC.set(HqcState { sent, copies });
+    sent
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_copies() -> usize {
+    HQC.with_borrow(|state| state.copies.len())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_bit(copy: usize, position: usize) -> u32 {
+    HQC.with_borrow(|state| (state.copies[copy] >> position) as u32 & 1)
+}
+
+/// 1 if this bit was flipped on the way.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_flipped(copy: usize, position: usize) -> u32 {
+    HQC.with_borrow(|state| {
+        ((state.copies[copy] ^ rm17::encode(state.sent)) >> position) as u32 & 1
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_errors(copy: usize) -> u32 {
+    HQC.with_borrow(|state| (state.copies[copy] ^ rm17::encode(state.sent)).count_ones())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_score(position: usize) -> i16 {
+    HQC.with_borrow(|state| rm17::scores(&state.copies)[position])
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_decode() -> u8 {
+    HQC.with_borrow(|state| rm17::decode(&state.copies))
+}
+
+/// What the decoder would say if only this copy had arrived.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui17_decode_one(copy: usize) -> u8 {
+    HQC.with_borrow(|state| rm17::decode(&state.copies[copy..=copy]))
+}
+
+// ---- The hardware page ------------------------------------------------------------
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uihw_register(received: u32, done: usize, position: usize) -> i16 {
+    hardware::butterfly_registers(received, done)[position]
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uihw_top(n: usize) -> usize {
+    hardware::butterfly_positions(n).0
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uihw_bottom(n: usize) -> usize {
+    hardware::butterfly_positions(n).1
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uihw_best_size(received: u32, done: usize) -> i16 {
+    hardware::best_so_far(received, done).map_or(0, |(size, _)| size)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uihw_best_message(received: u32, done: usize) -> u8 {
+    hardware::best_so_far(received, done).map_or(0, |(_, message)| message)
+}

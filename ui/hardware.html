@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three decoders in hardware</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="index.html">Eight bits</a>
+  <a href="mariner.html">Mariner 9 code</a>
+  <a href="photo.html">Photo</a>
+  <a href="hardware.html" aria-current="page">Hardware</a>
+  <a href="hqc.html">HQC</a>
+</nav>
+<header>
+  <h1>Three decoders in hardware</h1>
+  <p>Three circuits that decode the Mariner 9 code and always give the same answer. One is fast, two are meant to be
+  small. Step through the clock and see what each one is doing.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="sheet" hidden>
+  <section aria-labelledby="h-word">
+    <h2 id="h-word"><span>1</span> Choose the word they all receive</h2>
+    <div class="bits" id="message"></div>
+    <div class="actions">
+      <button type="button" data-noise="0">No errors</button>
+      <button type="button" data-noise="4">4 errors</button>
+      <button type="button" data-noise="7">7 errors</button>
+      <button type="button" data-noise="9">9 errors</button>
+      <span id="error-count" role="status"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-race">
+    <h2 id="h-race"><span>2</span> Run the clock</h2>
+    <div class="clock">
+      <label for="clock">Clock <b id="clock-text"></b></label>
+      <input type="range" id="clock" min="0" max="113" step="1">
+      <div class="actions">
+        <button type="button" id="restart">Start over</button>
+        <button type="button" id="back">Back</button>
+        <button type="button" id="next">Next</button>
+        <button type="button" id="play">Play</button>
+      </div>
+    </div>
+
+    <h3>Parallel <span id="parallel-state"></span></h3>
+    <p class="note">Every stage has its own hardware. A word moves one box to the right each clock, so a new one
+    can enter every clock. Shaded boxes hold words that came in after yours.</p>
+    <ol id="pipeline"></ol>
+
+    <h3>Correlator <span id="correlator-state"></span></h3>
+    <p class="note">No transform. It compares the word with one pattern per clock and remembers the best.</p>
+    <svg id="compare" viewBox="0 0 640 40" role="img" aria-labelledby="compare-text"></svg>
+    <p id="compare-text"></p>
+
+    <h3>One butterfly <span id="butterfly-state"></span></h3>
+    <p class="note">32 registers and a single butterfly that visits them in pairs, 80 times. Then it looks through
+    all 32 for the peak.</p>
+    <div id="registers"></div>
+    <p id="butterfly-text"></p>
+  </section>
+
+  <section aria-labelledby="h-cost" id="cost" hidden>
+    <h2 id="h-cost"><span>3</span> What each one costs</h2>
+    <div id="cost-table"></div>
+  </section>
+
+  <section aria-labelledby="h-proof" id="proof" hidden>
+    <h2 id="h-proof"><span>4</span> What is proved</h2>
+    <div id="proof-text"></div>
+  </section>
+</main>
+
+<footer>Every number here comes from the Rust model, compiled to WebAssembly. A testbench checks that
+  the registers shown match the SystemVerilog, clock by clock. Educational only.</footer>
+<script src="model.js"></script>
+<script src="common.js"></script>
+<script src="hardware.js"></script>
+</body>
+</html>
