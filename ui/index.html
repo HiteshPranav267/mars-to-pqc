@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RM(1,3) worksheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>RM(1,3) worksheet</h1>
+  <p>Send 4 bits as 8. Damage them on the way. See if the decoder can work out what was sent.
+  This is a small relative of the code Mariner 9 used to send photos from Mars.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="sheet" hidden>
+  <section aria-labelledby="h-message">
+    <h2 id="h-message"><span>1</span> Choose the message</h2>
+    <div class="bits" id="message"></div>
+    <p class="note">m1 m2 m3 choose which position bits get XORed together. m0 flips the whole word.</p>
+  </section>
+
+  <section aria-labelledby="h-word">
+    <h2 id="h-word"><span>2</span> Encode it, then damage it</h2>
+    <table id="word">
+      <tbody>
+        <tr id="row-position"><th scope="row">position i</th></tr>
+        <tr id="row-binary"><th scope="row">i in binary</th></tr>
+        <tr id="row-parity"><th scope="row">parity of picked bits</th></tr>
+        <tr id="row-sent"><th scope="row">XOR m0 = sent</th></tr>
+        <tr id="row-received"><th scope="row">received (press to flip)</th></tr>
+      </tbody>
+    </table>
+    <div class="actions">
+      <button type="button" data-noise="0">Remove noise</button>
+      <button type="button" data-noise="1">1 random error</button>
+      <button type="button" data-noise="2">2 random errors</button>
+      <button type="button" data-noise="3">3 random errors</button>
+      <span id="error-count"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-transform">
+    <h2 id="h-transform"><span>3</span> Run the Hadamard transform</h2>
+    <p class="note">Bits become signs: 0 is +1, 1 is &minus;1. Each butterfly takes two numbers,
+    a (upper) and b (lower), and replaces them with a + b and a &minus; b. Twelve butterflies finish the job.</p>
+    <div class="transform">
+      <svg id="graph" viewBox="0 0 420 372" role="img" aria-labelledby="step-title"></svg>
+      <div class="stepper">
+        <p id="step-title"></p>
+        <p id="step-sums"></p>
+        <label for="step">Butterflies done</label>
+        <input type="range" id="step" min="0" max="12" step="1">
+        <div class="actions">
+          <button type="button" id="restart">Start over</button>
+          <button type="button" id="back">Back</button>
+          <button type="button" id="next">Next</button>
+          <button type="button" id="finish">Finish</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-decide">
+    <h2 id="h-decide"><span>4</span> Pick the entry furthest from zero</h2>
+    <p id="not-ready" class="note">Finish all twelve butterflies to see the result.</p>
+    <div id="decision">
+      <p class="note">Each entry compares the received word with one possible pattern: positions that
+      agree minus positions that differ. A large negative entry means nearly everything differs, so
+      the flipped pattern (m0 = 1) fits.</p>
+      <table id="entries">
+        <thead><tr>
+          <th scope="col">entry</th><th scope="col">value</th>
+          <th scope="col" class="bar-head">&minus;8 to +8</th>
+          <th scope="col">message</th><th scope="col" class="gap">errors if so</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="verdict" aria-live="polite">
+        <p id="verdict-line"></p>
+        <p id="verdict-why"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Every number here comes from the Rust model, compiled to WebAssembly. Educational only.</footer>
+<script src="model.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
