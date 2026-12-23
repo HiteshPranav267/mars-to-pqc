@@ -1,0 +1,7 @@
+Netlists after layout, 20 ns clock, simulated with the SKY130 cell models (tb/run_netlist.sh).
+Gates have no real delays here: this checks the logic, not the timing.
+
+rm_decoder_butterfly netlist: 2000 words checked, 0 wrong
+rm_decoder_correlator netlist: 2000 words checked, 0 wrong
+rm_decoder_correlator netlist: 2000 words checked, 0 wrong
+rm_decoder_parallel netlist: 2000 words checked, 0 wrong

@@ -15,3 +15,5 @@ Folder names are design, step and clock in ns. In each folder:
 - `slowest_path.rpt`: the slowest path at the slow corner (100 C, 1.60 V)
 - `metrics.json`: every number LibreLane recorded
 - `layout.png`: only for layout runs
+
+`netlist_simulation.txt` is the output of `tb/run_netlist.sh` on the netlists after layout.

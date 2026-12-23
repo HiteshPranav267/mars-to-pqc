@@ -17,7 +17,10 @@ PNR_CORNERS:
   - nom_ss_100C_1v60
   - nom_tt_025C_1v80
   - nom_ff_n40C_1v95
-# These are delay cells with a weak output. Left in, the tool used them as ordinary buffers
-# and the correlator had 50 signals with edges that were too slow.
+# Cells with a weak output: delay cells, and the smallest buffer. Left in, the tool used them as
+# ordinary buffers and the correlator had 50 signals with edges that were too slow.
 EXTRA_EXCLUDED_CELLS:
   - sky130_fd_sc_hd__clkdlybuf*
+  - sky130_fd_sc_hd__buf_1
+  - sky130_fd_sc_hd__dlygate*
+  - sky130_fd_sc_hd__dlymetal*
