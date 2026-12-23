@@ -1,15 +1,9 @@
-// Draws the page and handles input. All coding maths is in model/src/lib.rs;
-// this file asks the Rust model (rm.ui_...) for every number it shows.
+// The RM(1,3) worksheet. All coding maths is in model/src/lib.rs; this file asks the
+// Rust model (rm.ui_...) for every number it shows.
 "use strict";
 
-const $ = (id) => document.getElementById(id);
-const bit = (word, i) => (word >> i) & 1;
-const bits4 = (m) => m.toString(2).padStart(4, "0");
-const signed = (v) => (v > 0 ? "+" + v : v < 0 ? "\u2212" + -v : "0");
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
+const bits4 = (m) => binary(m, 4);
 const LAST = 12; // 3 stages of 4 butterflies
-let rm; // the Rust functions
 
 // Everything the page shows follows from these three numbers.
 // The address bar can set them: #m=1011&e=00100000&s=12 (e has position 0 on the left)
@@ -27,11 +21,7 @@ function readAddress() {
 
 function build() {
   for (let k = 0; k < 4; k++) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.innerHTML = `<small>m${k}</small><b></b>`;
-    b.onclick = () => { state.message ^= 8 >> k; draw(); };
-    $("message").append(b);
+    $("message").append(messageButton(k, () => { state.message ^= 8 >> k; draw(); }));
   }
 
   for (let i = 0; i < 8; i++) {
@@ -50,7 +40,10 @@ function build() {
   }
 
   for (const b of document.querySelectorAll("[data-noise]")) {
-    b.onclick = () => { state.error = randomError(Number(b.dataset.noise)); draw(); };
+    b.onclick = () => {
+      state.error = randomPositions(Number(b.dataset.noise), 8).reduce((e, i) => e | (1 << i), 0);
+      draw();
+    };
   }
   const goto = (s) => { state.step = Math.max(0, Math.min(LAST, s)); draw(); };
   $("restart").onclick = () => goto(0);
@@ -58,16 +51,6 @@ function build() {
   $("next").onclick = () => goto(state.step + 1);
   $("finish").onclick = () => goto(LAST);
   $("step").oninput = (e) => goto(Number(e.target.value));
-}
-
-function randomError(count) {
-  const positions = [0, 1, 2, 3, 4, 5, 6, 7];
-  let error = 0;
-  while (count-- > 0) {
-    const [i] = positions.splice(Math.floor(Math.random() * positions.length), 1);
-    error |= 1 << i;
-  }
-  return error;
 }
 
 // ---- Redrawn after every change --------------------------------------------
@@ -86,11 +69,7 @@ function draw() {
 }
 
 function drawMessage() {
-  [...$("message").children].forEach((b, k) => {
-    const v = bit(state.message, 3 - k);
-    b.setAttribute("aria-pressed", v === 1);
-    b.querySelector("b").textContent = v;
-  });
+  [...$("message").children].forEach((b, k) => showMessageButton(b, bit(state.message, 3 - k)));
 }
 
 function drawWord(sent, received) {
@@ -221,16 +200,9 @@ function drawDecision(sent, received) {
 
 // ---- Start -----------------------------------------------------------------
 
-if (typeof MODEL_WASM === "undefined") {
-  $("load-error").hidden = false;
-} else {
-  const bytes = Uint8Array.from(atob(MODEL_WASM), (c) => c.charCodeAt(0));
-  WebAssembly.instantiate(bytes).then(({ instance }) => {
-    rm = instance.exports;
-    readAddress();
-    build();
-    draw();
-    $("sheet").hidden = false;
-    addEventListener("hashchange", () => { readAddress(); draw(); });
-  });
-}
+loadModel(() => {
+  readAddress();
+  build();
+  draw();
+  addEventListener("hashchange", () => { readAddress(); draw(); });
+});

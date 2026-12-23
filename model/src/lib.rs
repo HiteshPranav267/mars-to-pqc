@@ -1,4 +1,5 @@
-//! RM(1,3): a code that sends 4 message bits as 8 bits and can fix 1 flipped bit.
+//! Reed-Muller codes. This file is RM(1,3): 4 message bits sent as 8, 1 flipped bit fixed.
+//! rm15.rs is the Mariner 9 code. photo.rs sends pictures with it.
 //! The maths is worked by hand in docs/notes.md. Read that first.
 //!
 //! Bit layout (matches how HQC lays out its bigger RM(1,7) code):
@@ -8,6 +9,9 @@
 // Loops use plain indices on purpose: positions are what the maths is about.
 #![allow(clippy::needless_range_loop)]
 
+pub mod photo;
+pub mod rm15;
+pub mod transform;
 pub mod wasm;
 
 /// Number of bits in a codeword.

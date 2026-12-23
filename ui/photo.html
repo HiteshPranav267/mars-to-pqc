@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A photo through noise</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="index.html">Eight bits</a>
+  <a href="mariner.html">Mariner 9 code</a>
+  <a href="photo.html" aria-current="page">Photo</a>
+</nav>
+<header>
+  <h1>A photo through noise</h1>
+  <p>The same picture sent four ways through a channel that flips bits at random. Pull the slider and
+  see which one survives.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="sheet" hidden>
+  <section aria-labelledby="h-channel">
+    <h2 id="h-channel"><span>1</span> Set the noise</h2>
+    <label for="rate">Bits flipped on the way: <b id="rate-text"></b></label>
+    <input type="range" id="rate" min="0" max="30" step="0.5">
+    <div class="actions">
+      <button type="button" id="new-noise">New random noise</button>
+      <label class="file">Use your own picture <input type="file" id="file" accept="image/*"></label>
+      <button type="button" id="built-in" hidden>Back to Mars</button>
+      <span id="file-note" role="status"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-result">
+    <h2 id="h-result"><span>2</span> Same noise, with and without the code</h2>
+    <div class="photos two">
+      <figure><canvas id="plain"></canvas><figcaption><b>No code</b>, 6 bits per pixel<br><span></span></figcaption></figure>
+      <figure><canvas id="reed-muller"></canvas><figcaption><b>RM(1,5)</b>, 32 bits per pixel<br><span></span></figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-fair">
+    <h2 id="h-fair"><span>3</span> Is that a fair fight?</h2>
+    <p class="note">Not quite. The code sends 32 bits for every 6, so it takes 5.3 times as long and uses 5.3
+    times the energy. Here are two ways to spend about the same without it.</p>
+    <div class="photos three">
+      <figure><canvas id="equal"></canvas><figcaption><b>No code, same energy</b><br><span></span></figcaption></figure>
+      <figure><canvas id="repeat"></canvas><figcaption><b>Send 5 copies, take a vote</b>, 30 bits per pixel<br><span></span></figcaption></figure>
+      <figure><canvas id="original"></canvas><figcaption><b>What was sent</b><br><span></span></figcaption></figure>
+    </div>
+    <p id="fair-text"></p>
+    <p class="note">"Same energy" puts all of it into the 6 plain bits, so each one is stronger and flips less
+    often. This assumes Gaussian noise and a receiver that settles each bit as 0 or 1 first.</p>
+  </section>
+  <p class="note credit">Photo: channels on Mars seen by Mariner 9,
+    <a href="https://images.nasa.gov/details/PIA15090">PIA15090</a>, NASA/JPL-Caltech. Cropped, shrunk and
+    cut to 64 grey levels. Your own picture stays on this computer.</p>
+  <p class="note credit">The real pixels had 9 bits, not 6. One codeword per pixel is a simplification for this page.</p>
+</main>
+
+<footer>Every number here comes from the Rust model, compiled to WebAssembly. Educational only.</footer>
+<script src="model.js"></script>
+<script src="common.js"></script>
+<script src="photo.js"></script>
+</body>
+</html>

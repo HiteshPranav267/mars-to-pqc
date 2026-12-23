@@ -33,9 +33,11 @@ NIST selected for post-quantum cryptography.
 Full HQC, Reed-Solomon, side-channel protection. Educational only, not for real security.
 
 ## Status
-Stage 1 done (2026-12-23): Rust RM(1,3) model, exhaustive tests, interactive page in ui/.
-Next: stage 2, after Hitesh has gone through docs/notes.md and the stage 1 questions.
-Before stage 2: find a primary NASA source for the Mariner 9 code figures.
+Stages 1 to 3 done (2026-12-23). Next: stage 4 (RTL).
+
+- Stage 2: all 288,951,872 words with 0-7 errors decoded correctly.
+- Stage 3: photo page, fair comparison included.
+- Mariner 9 used RM(1,5) (JPL TR 32-1526 Vol. IV), but its pixels had 9 bits, not 6 (JPL TM 33-723).
 
 Conventions: m0 is the top bit of the message, position i is bit i of the word, ties go to the
 smallest position. All three match HQC spec v5.1, section 3.5.3.

@@ -115,9 +115,6 @@ negative, so every sign flips.
 HQC repeats each codeword 3 times (HQC-1) or 5 times (HQC-3 and HQC-5), from Table 7. That is
 for stage 6.
 
-Not checked against a NASA document yet: the Mariner 9 figures, (32, 6, 16) and 7 errors.
-Wikipedia agrees with them. A primary source is needed before stage 2 relies on them.
-
 ### 8. New Rust, compared with C++
 
 | Rust | C++ | Note |
@@ -131,3 +128,143 @@ Wikipedia agrees with them. A primary source is needed before stage 2 relies on 
 | `Vec<u8>` | `std::vector<uint8_t>` | |
 | `pub` | listing it in the header | Private by default |
 | `#[test]` | GoogleTest's `TEST(...)` | Built in, run with `cargo test` |
+
+<details><summary>Check yourself: stage 1</summary>
+
+1. Why can RM(1,3) fix 1 error but not 2?
+   *The closest codewords are 4 apart. After 2 errors a word can be equally close to several of them.*
+2. The largest entry is -6 at position 3. What was the message, and how many bits flipped?
+   *1011. Position 3 gives 011 and the minus sign gives m0 = 1. A score of size 6 means 7 bits against 1, so one error.*
+3. Why is a wrong answer after 3 errors worse than a tie?
+   *There is one clear winner, so nothing looks wrong.*
+
+</details>
+
+## Stage 2: RM(1,5), the Mariner 9 code
+
+### 1. Same rule, longer word
+
+6 message bits m0 to m5 become 32 bits. Bit i is still m0 XOR parity(i AND m1..m5), with i now
+5 bits wide. In the code this is `model/src/rm15.rs`.
+
+**Example:** message 100011. Only the lower two bits of i matter, so the word repeats every 4
+positions. It is the stage 1 word `10011001` written four times.
+
+### 2. Where the number 7 comes from
+
+Any two codewords differ in 16 or 32 places. By the rule from stage 1, floor((16 - 1) / 2) = 7.
+
+You can see the same thing in the scores. With no errors, one score is 32 or -32 and the rest are 0.
+Each error moves every score by 2, up or down.
+
+- After 7 errors the right score is still at least 32 - 14 = 18 in size.
+- Any other score is at most 0 + 14 = 14.
+- 18 beats 14, so the right one always wins. With 8 errors both can be 16, which is a tie.
+
+**Example:** send 100011 and flip positions 0 to 6. Score 3 becomes -(32 - 14) = -18. The decoder
+reads position 3 = 00011 and a minus sign, so 100011. Correct.
+
+### 3. Trying everything
+
+There are 4,514,873 ways to flip 0 to 7 of 32 bits. Times 64 messages, that is 288,951,872 words.
+`exhaustive_rm15` decodes every one, and checks that it visited the right number of patterns.
+All were correct. The output is in [results/exhaustive_rm15.txt](results/exhaustive_rm15.txt).
+
+With 8 errors, 647,666,880 of 673,171,200 are right (96.2%). So 7 is where the *guarantee* stops,
+not where the code stops being useful.
+
+**A shortcut we did not use.** The code is linear: XOR of two codewords is a codeword. So testing
+only the all-zero message would nearly be enough, because other messages behave the same way apart from
+ties. We ran all 64 anyway. A bug in the encoder could break that symmetry, and then the shortcut would hide it.
+
+### 4. What NASA's papers say
+
+- The code: "the (32,6) first-order Reed-Muller Code used on Mariner Mars 1969 and 1971 spacecraft".
+  H. van Tilborg in JPL Technical Report 32-1526 Vol. IV, August 1971
+  ([NTRS 19710024642](https://ntrs.nasa.gov/citations/19710024642), PDF page 94). Mariner 9 is the 1971 one.
+- The distance 16 and the 7 errors are not quoted there. They follow from the definition, and our tests confirm them.
+- **A correction:** many lectures say each Mariner 9 pixel was 6 bits, one codeword per pixel. NASA's own
+  guide says 9 bits per pixel, 512 levels, 832 x 700 pixels (JPL TM 33-723, 1975,
+  [NTRS 19760004316](https://ntrs.nasa.gov/citations/19760004316)). So one codeword per pixel is a
+  simplification we make in the demo. We did not find how the 9-bit pixels were cut into 6-bit pieces.
+
+### 5. New Rust
+
+| Rust | C++ | Note |
+|---|---|---|
+| `fn f<const N: usize>(x: &mut [i16; N])` | `template <size_t N> void f(std::array<int16_t, N>& x)` | One copy per length |
+| `&x` / `&mut x` | `const T&` / `T&` | Only one `&mut` may exist at a time. The compiler checks |
+| `Option<u32>`, `Some(x)`, `None` | `std::optional<uint32_t>` | You cannot forget to check it |
+| `checked_add(y)?` | `if (overflow) return std::nullopt;` | `?` returns early on `None` |
+| `thread::scope` | `std::jthread` | Threads finish before the scope ends |
+
+<details><summary>Check yourself: stage 2</summary>
+
+1. After 5 errors, what is the smallest the right score can be, and the largest any other can be?
+   *32 - 10 = 22, and 10.*
+2. Why does the test program also count the patterns it visits?
+   *If the loop skipped some, "all correct" would mean nothing. The count is compared with 32 choose k.*
+3. The decoder got 96.2% of 8-error words right. Why not say it corrects 8 errors?
+   *"Corrects" means always. Some 8-error patterns tie or go wrong.*
+
+</details>
+
+## Stage 3: a photo through noise
+
+### 1. The channel
+
+Each sent bit flips with the same probability, separately from the others. This is called a
+**binary symmetric channel**. Our random numbers come from SplitMix64, started from a seed. The same seed
+always gives the same noise, so any picture can be made again.
+
+**Example at 10% noise:** a plain pixel arrives intact only if all 6 bits do: 0.9^6 = 53%. So about 47% of
+pixels should be wrong. We measured 46.5%.
+
+With RM(1,5) an average of 3.2 of the 32 bits flip. It takes at least 8 to cause trouble, which is
+rare. We measured 0.14% wrong pixels.
+
+### 2. Being fair
+
+The code sends 32 bits where the plain picture sends 6. That is 5.3 times the time and energy, so of
+course it does better. A fair question is: what if the plain picture used that energy too?
+
+A bit is sent as a pulse, +s or -s, and noise is added. The bit is read wrongly if the noise pushes it
+past zero. The chance of that is **Q(s)**, the area under the bell curve beyond s. Five times the
+energy makes the pulse only sqrt(5) times taller, because energy goes with height squared.
+
+**Example:** 10% errors means s = 1.28. With 32/6 = 5.33 times the energy, s becomes 1.28 x 2.31 = 2.96.
+Q(2.96) = 0.154%. So the stronger plain bits flip 0.154% of the time instead of 10%.
+
+| Bits flipped | No code | 5 copies, vote | RM(1,5) | No code, same energy as RM(1,5) |
+|---|---|---|---|---|
+| 5% | 26.430% | 0.728% | 0.003% | 0.045% |
+| 10% | 46.511% | 5.132% | 0.137% | 0.831% |
+| 20% | 73.532% | 30.282% | 9.787% | 14.552% |
+
+(Wrong pixels, seed 1971. All rows: [results/photo_report.txt](results/photo_report.txt).)
+
+The code still wins, but by about 6 times at 10% noise and not by 340 times.
+
+**What this leaves out:** we decide each bit is 0 or 1 before decoding (**hard decision**). A receiver can
+keep how strong each pulse was and feed that to the same Hadamard transform (**soft decision**), which does better.
+We do not model that.
+
+### 3. New Rust
+
+| Rust | C++ | Note |
+|---|---|---|
+| `enum Scheme { Plain, ... }` | `enum class` | |
+| `match x { ... }` | `switch` | Must cover every case. No fall-through |
+| `struct` + `impl` | a class | Data and functions are written separately |
+| `include_bytes!("file")` | `#embed` in C++26 | The file becomes part of the program |
+
+<details><summary>Check yourself: stage 3</summary>
+
+1. At 1% noise, about what share of plain 6-bit pixels is wrong?
+   *1 - 0.99^6 = 5.9%. We measured 5.75%.*
+2. Why does 4 times the energy per bit not make a bit 4 times safer?
+   *The pulse only gets 2 times taller, and the error chance follows the bell curve, not a straight line.*
+3. Why use the same seed for every scheme?
+   *So the comparison is repeatable and no scheme gets a lucky run picked for it.*
+
+</details>

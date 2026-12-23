@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mariner 9 code</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="index.html">Eight bits</a>
+  <a href="mariner.html" aria-current="page">Mariner 9 code</a>
+  <a href="photo.html">Photo</a>
+</nav>
+<header>
+  <h1>The Mariner 9 code</h1>
+  <p>RM(1,5) is the same idea with longer words: 6 message bits become 32. Any 7 of the 32 can flip
+  and the message still gets through. NASA used this code to get
+  Mariner 9's data back from Mars in 1971.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="sheet" hidden>
+  <section aria-labelledby="h-message">
+    <h2 id="h-message"><span>1</span> Choose 6 bits</h2>
+    <div class="pixel">
+      <div class="bits" id="message"></div>
+      <p><span id="swatch" aria-hidden="true"></span> <span id="level"></span></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-word">
+    <h2 id="h-word"><span>2</span> Damage the 32 bits it becomes</h2>
+    <p class="note">Press a bit to flip it. Circled bits are errors.</p>
+    <div id="word32"></div>
+    <div class="actions">
+      <button type="button" data-noise="0">Remove noise</button>
+      <button type="button" data-noise="3">3 errors</button>
+      <button type="button" data-noise="7">7 errors</button>
+      <button type="button" data-noise="8">8 errors</button>
+      <button type="button" data-noise="12">12 errors</button>
+      <span id="error-count"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-scores">
+    <h2 id="h-scores"><span>3</span> Look for the score that stands out</h2>
+    <p class="note">The transform now takes 5 stages of 16 butterflies and gives 32 scores. With no noise one
+    score is &plusmn;32 and the rest are 0. Each error moves every score by 2.</p>
+    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
+    <p id="scores-text"></p>
+    <div id="verdict" aria-live="polite">
+      <p id="verdict-line"></p>
+      <p id="verdict-why"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-patterns">
+    <h2 id="h-patterns"><span>4</span> The 32 patterns</h2>
+    <p class="note">Each row is the codeword for one value of m1 to m5, with m0 = 0. Dark is 1. Any two rows
+    differ in exactly 16 places. The marked row is the one you chose.</p>
+    <svg id="patterns" viewBox="0 0 330 322" role="img" aria-label="The 32 codewords with m0 = 0, one per row"></svg>
+  </section>
+</main>
+
+<footer>Every number here comes from the Rust model, compiled to WebAssembly. Educational only.</footer>
+<script src="model.js"></script>
+<script src="common.js"></script>
+<script src="mariner.js"></script>
+</body>
+</html>
