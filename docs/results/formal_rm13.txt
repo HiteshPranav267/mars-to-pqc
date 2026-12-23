@@ -1,0 +1,25 @@
+SBY 11:21:02 [formal/rm13_one_flip] engine_0.basecase: ##   0:00:00  Solver: yices
+SBY 11:21:02 [formal/rm13_one_flip] engine_0.induction: ##   0:00:00  Solver: yices
+SBY 11:21:02 [formal/rm13_reachable] engine_0: ##   0:00:00  Solver: yices
+SBY 11:21:02 [formal/rm13_two_flips] engine_0: ##   0:00:00  Solver: yices
+SBY 11:21:02 [formal/rm13_two_flips] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_two_flips] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_two_flips] summary: engine_0 (smtbmc) returned FAIL
+SBY 11:21:02 [formal/rm13_two_flips] summary: counterexample trace: formal/rm13_two_flips/engine_0/trace.vcd
+SBY 11:21:02 [formal/rm13_two_flips] summary:   failed assertion rm13_proof.recovered at rm13_proof.sv:20.9-20.47
+SBY 11:21:02 [formal/rm13_two_flips] DONE (FAIL, rc=0)
+SBY 11:21:02 [formal/rm13_one_flip] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_one_flip] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_one_flip] summary: engine_0 (smtbmc) returned pass for basecase
+SBY 11:21:02 [formal/rm13_one_flip] summary: engine_0 (smtbmc) returned pass for induction
+SBY 11:21:02 [formal/rm13_one_flip] summary: engine_0 did not produce any traces
+SBY 11:21:02 [formal/rm13_one_flip] summary: successful proof by k-induction.
+SBY 11:21:02 [formal/rm13_one_flip] DONE (PASS, rc=0)
+SBY 11:21:02 [formal/rm13_reachable] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_reachable] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 11:21:02 [formal/rm13_reachable] summary: engine_0 (smtbmc) returned pass
+SBY 11:21:02 [formal/rm13_reachable] summary: cover trace: formal/rm13_reachable/engine_0/trace0.vcd
+SBY 11:21:02 [formal/rm13_reachable] summary:   reached cover statement rm13_proof.clean_word at rm13_proof.sv:23.9-23.63
+SBY 11:21:02 [formal/rm13_reachable] summary: cover trace: formal/rm13_reachable/engine_0/trace1.vcd
+SBY 11:21:02 [formal/rm13_reachable] summary:   reached cover statement rm13_proof.damaged_word at rm13_proof.sv:24.9-24.83
+SBY 11:21:02 [formal/rm13_reachable] DONE (PASS, rc=0)

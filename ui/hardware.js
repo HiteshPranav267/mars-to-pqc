@@ -77,6 +77,12 @@ function draw() {
   drawButterfly(word, t);
 }
 
+function best(word, scanned) {
+  const size = rm.uihw_best_size(word, scanned);
+  return size === 0 ? "No score above 0 yet."
+    : `Best so far: size ${size}, message ${binary(rm.uihw_best_message(word, scanned), 6)}.`;
+}
+
 function drawCorrelator(word, t) {
   const scanned = clamp(t - 1, 0, 32); // the first clock only takes the word in
   const now = scanned - 1;
@@ -97,7 +103,7 @@ function drawCorrelator(word, t) {
   $("compare-text").textContent =
     `Received word on top, pattern ${now} below, red where they differ: ${rm.ui15_distance(word, pattern)} places, ` +
     `score ${signed(rm.ui15_score(word, now))}. ` +
-    `Best so far: size ${rm.uihw_best_size(word, scanned)}, message ${binary(rm.uihw_best_message(word, scanned), 6)}.`;
+    best(word, scanned);
 }
 
 function drawButterfly(word, t) {
@@ -111,8 +117,7 @@ function drawButterfly(word, t) {
   $("butterfly-text").textContent = t === 0 ? "Nothing received yet."
     : done === 0 ? "Signs loaded. The first butterfly is next."
     : scanned === 0 ? `Butterfly ${done} of 80 wrote positions ${top} and ${bottom}.`
-    : `Looked at ${scanned} of 32 scores. Best so far: size ${rm.uihw_best_size(word, scanned)}, ` +
-      `message ${binary(rm.uihw_best_message(word, scanned), 6)}.`;
+    : `Looked at ${scanned} of 32 scores. ` + best(word, scanned);
 }
 
 loadModel(() => {

@@ -71,9 +71,15 @@
     <div id="cost-table"></div>
   </section>
 
-  <section aria-labelledby="h-proof" id="proof" hidden>
+  <section aria-labelledby="h-proof">
     <h2 id="h-proof"><span>4</span> What is proved</h2>
-    <div id="proof-text"></div>
+    <p>For the small RM(1,3) circuit from the first page, a solver proved this: <b>encode any message, flip at most
+    one bit, decode, and the message comes back</b>. It covers every case at once and does not run them one by one.</p>
+    <p>The same check with two flips fails, as it should. The solver answered with an example: send 0100, flip
+    positions 0 and 1, and the decoder says 1000.
+    <a href="index.html#m=0100&amp;e=11000000&amp;s=12">See that case step by step</a>.</p>
+    <p class="note">The proof is about the SystemVerilog in rtl/rm_encoder.sv and rtl/rm13_decoder.sv, checked with
+    SymbiYosys. It says nothing about the Rust model or the three larger decoders above. Those are tested.</p>
   </section>
 </main>
 

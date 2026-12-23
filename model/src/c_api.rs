@@ -9,6 +9,11 @@ pub extern "C" fn model13_encode(message: u8) -> u8 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn model13_decode(received: u8) -> u8 {
+    crate::decode(received)
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn model15_encode(message: u8) -> u32 {
     rm15::encode(message)
 }

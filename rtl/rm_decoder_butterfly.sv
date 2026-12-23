@@ -39,14 +39,17 @@ module rm_decoder_butterfly #(
     logic [W-2:0] size, best_size;
     assign size = a[W-1] ? (W-1)'(-a) : a[W-2:0];
 
-    logic signed [W-1:0] start [N];
+    // The signs, or their sum if the word was sent more than once.
+    logic [N-1:0][W-1:0] start;
     for (genvar i = 0; i < N; i++) begin : g_start
+        logic [W-1:0] sum;
         always_comb begin
-            start[i] = '0;
+            sum = '0;
             for (int c = 0; c < COPIES; c++) begin
-                start[i] = received[c][i] ? start[i] - W'(1) : start[i] + W'(1);
+                sum = received[c][i] ? sum - W'(1) : sum + W'(1);
             end
         end
+        assign start[i] = sum;
     end
 
     assign in_ready  = state == IDLE;
@@ -58,7 +61,7 @@ module rm_decoder_butterfly #(
         end else begin
             case (state)
                 IDLE: if (in_valid) begin
-                    for (int i = 0; i < N; i++) value[i] <= start[i];
+                    value     <= start;
                     stage     <= '0;
                     count     <= '0;
                     best_size <= '0;

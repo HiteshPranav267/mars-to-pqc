@@ -268,3 +268,186 @@ We do not model that.
    *So the comparison is repeatable and no scheme gets a lucky run picked for it.*
 
 </details>
+
+## Stage 4: the decoder in hardware
+
+### 1. Three ways to build it
+
+All three have the same ports and always give the same answer. The files are in `rtl/`.
+
+| | Parallel | One butterfly | Correlator |
+|---|---|---|---|
+| Idea | every butterfly gets its own hardware | one butterfly used 80 times | no transform, compare with one pattern per clock |
+| Clocks from word to answer | 12 | 113 | 33 |
+| New word every | 1 clock | 114 clocks | 34 clocks |
+| Must remember | all numbers at every stage | 32 numbers of 7 bits | the word and the best score so far |
+
+"One butterfly" is what you would build after reading about the fast transform. The **correlator** looks
+like a step backwards: it works out each score from the beginning. But hardware can compare 32 bits at once,
+so one score takes one clock.
+
+**Example, correlator:** pattern 3 is `01100110` repeated. XOR with the received word gives a 1 wherever they
+differ. Count the 1s: 27. The score is 32 - 2 x 27 = -22, so the size is 22 and the sign is minus. If 22 beats
+the best so far, keep it.
+
+**Lesson:** fewer operations is not the same as a smaller circuit. The butterflies do less arithmetic but
+must store 32 numbers and be able to reach any two of them.
+
+### 2. Growing the numbers
+
+A signed number of W bits holds -2^(W-1) to 2^(W-1) - 1. The signs +1 and -1 need 2 bits. Every
+a + b can double the size, so each stage needs 1 more bit: 2, 3, 4, 5, 6, 7. The final scores go from -32 to
++32 and need 7 bits, because +32 does not fit in 6 (the largest is +31).
+
+### 3. Finding the peak without breaking the tie rule
+
+- Small decoders: look at positions in order and replace the best only if the new one is **larger**. An equal one
+  does not replace, so the smallest position stays.
+- Parallel decoder: a knock-out tournament. The left player always has the smaller position, so it wins if it is
+  larger **or equal**.
+
+### 4. How it is tested
+
+Verilator turns the SystemVerilog into C++. The testbench links the Rust model into the same program, feeds
+both the same word and compares the answers.
+
+| Decoder | Received words checked against Rust | Wrong |
+|---|---|---|
+| Parallel | all 4,294,967,296 possible words | 0 |
+| Correlator | 288,951,872: all 64 codewords with every pattern of 0 to 7 errors | 0 |
+| One butterfly | the same 288,951,872 | 0 |
+
+All three also get 200,000 random words with random gaps and a reset now and then. For the two serial ones, the
+registers inside are compared with the Rust model after every clock (8 million values), because the web page
+shows them. Full output: [results/rtl_tests_full.txt](results/rtl_tests_full.txt).
+
+For the serial decoders we did not try every 32-bit word. That would take hours (we measured about 0.2 to 0.7 million words per second), and they are covered for every word
+the code promises to fix. To check that the tests can fail, we planted five bugs in copies of the RTL (tie rule in two
+places, a subtraction the wrong way round, stopping one position early, OR in place of AND in the encoder). All five
+were caught by wrong answers.
+
+**A trap we fell into:** the first time we planted bugs, four of the runs failed because the build was broken and not
+because a test noticed anything. Always read why a test failed.
+
+<details><summary>Check yourself: stage 4</summary>
+
+1. The parallel decoder needs 12 clocks per answer. Why can it still take a new word every clock?
+   *It is a pipeline. Each stage hands its word on every clock and is free for the next one.*
+2. Why do the final scores need 7 bits and not 6?
+   *They reach +32. Six signed bits stop at +31.*
+3. In the tournament, what goes wrong with `>` in place of `>=`?
+   *On a tie the right player would win, which has the larger position. The answer would differ from the model on ties only.*
+
+</details>
+
+## Stage 5: a proof about the RTL
+
+### 1. Testing and proving
+
+A test runs one case at a time. A **proof** treats the inputs as unknowns and shows there is no value that breaks
+the rule. SymbiYosys turns the circuit and the rule into one large logic question for a solver: "is there any
+input for which this fails?" If the answer is no, that is the proof. If yes, you get the input.
+
+**Example:** the rule is "decoded == message". The solver may choose any 4-bit message and any 8 flips, as long as at
+most one flip is a 1. It finds nothing, so the rule holds.
+
+For RM(1,3) there are only 144 cases, so running them all is just as sure. The method is the point: it still
+works when there are too many cases to run.
+
+### 2. Is the proof empty?
+
+A proof can pass for a bad reason. If the assumptions contradict each other there are no cases left, and "always true"
+means nothing. We check in two ways, in `formal/rm13.sby`:
+
+- `two_flips`: the same rule with 2 flips allowed **must fail**. It does. The solver's example: send 0100, flip
+  positions 0 and 1, get 1000.
+- `reachable`: the solver must be able to find a real case with no flip and one with a flip. It does.
+
+We also planted a bug (subtracting the wrong way round) and the proof failed.
+
+### 3. What it does not say
+
+- It is about `rtl/rm_encoder.sv` with M = 3 and `rtl/rm13_decoder.sv`. Nothing else.
+- It is not a proof of the Rust model. That was tested on all 256 words, and the circuit was compared with it on
+  the same 256.
+- **The planned Rattle proof is not done yet.** It is waiting for a Rattle compiler, which needs about 32 GB of memory to
+  build. This laptop has 15 GB. Version to use: anthropics/rattle, commit 3237c1496bb7566637d2bacf51c67d8c984d4e56.
+
+<details><summary>Check yourself: stage 5</summary>
+
+1. Why include a check that is meant to fail?
+   *If it passed too, the rule or the assumption would be broken and the real proof would mean nothing.*
+2. What is assumed, and what is asserted?
+   *Assumed: at most one flipped bit. Asserted: the decoded message equals the one sent.*
+3. Does this proof tell us the Mariner 9 decoder is right?
+   *No. That is a different circuit. It was tested against the model, with the coverage listed in stage 4.*
+
+</details>
+
+## Stage 6: RM(1,7), the code inside HQC
+
+### 1. One size up
+
+8 message bits become 128. The distance is 64, so 31 errors are always fixed. The rule has not changed:
+bit i = m0 XOR parity(i AND m1..m7).
+
+**Example:** the byte 0xcb = 1100 1011. m0 = 1 and m1..m7 = 1001011.
+Positions 0 to 7 come out as 1 0 0 1 1 0 0 1. HQC writes position 0 in the top bit of the first byte, so
+that byte is 1001 1001 = 0x99. The official test file starts with `99` for this byte, so we agree.
+
+### 2. Repeating the codeword
+
+HQC sends each codeword 3 times (HQC-1) or 5 times (HQC-3 and HQC-5). The decoder does not decode each copy and
+vote. It adds the copies first, position by position, and runs one transform on the sums.
+
+**Example:** one position arrives as 0, 0, 1. The signs +1 +1 -1 add up to +1: probably 0, but not
+sure. Another arrives as 0, 0, 0, which adds up to +3. The transform then trusts the second three times
+as much. A vote would call both 0 and lose that difference.
+
+It matters a lot. From the official test files:
+
+| | Bits flipped | One copy alone decodes correctly | All copies added |
+|---|---|---|---|
+| HQC-1 | 34.3% | 108 of 138 | 46 of 46 bytes |
+| HQC-3 | 35.8% | 186 of 280 | 56 of 56 bytes |
+| HQC-5 | 37.3% | 253 of 450 | 90 of 90 bytes |
+
+That is one run of each size, so it shows the idea and is not a failure rate. All of these are past the
+guarantee: 3 copies always fix 95 errors out of 384 (25%).
+
+### 3. Checking against the specification
+
+Source: [HQC specification v5.1](https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf), section 3.5.3, and the
+[official code](https://gitlab.com/pqc-hqc/hqc) at commit 0b97cb0c (v5.1.1).
+
+| Question | Answer in the specification | Our code |
+|---|---|---|
+| Copies | 3, 5, 5 (Table 7) | the same |
+| Bit order | m0 is the top bit of the message byte. Position 0 is the top bit of the first byte | the same |
+| Sign | bits count as 0 and 1, positive peak means m0 = 1 | 0 is +1 and 1 is -1, so a negative peak means m0 = 1 |
+| Tie | smallest position | the same |
+
+**Watch the bit order.** The older HQC code in PQClean puts position 0 in the *bottom* bit of a byte. Version 5.1 uses
+the top bit. Code written for one gives wrong bytes with the other.
+
+The official repository has suitable test data: `intermediates_values` lists what goes into and out of the
+Reed-Muller encoder and decoder. All three sizes match. The words in it have clear winners, so for ties we also
+ran 816 random words through the official C decoder. 184 of them tie, and we agree on all 816.
+
+### 4. What is missing
+
+HQC has a Reed-Solomon code around this one to fix bytes that still come out wrong, and all the
+cryptography. We built neither. Real HQC code must also take the same time for every input, so that
+an attacker learns nothing from the clock. Our Rust makes no such promise.
+
+<details><summary>Check yourself: stage 6</summary>
+
+1. Why add the copies before decoding, instead of decoding each and voting?
+   *Adding keeps how sure we are about each position. In the HQC-1 file only 108 of 138 single copies decode
+   correctly, but all 46 sums do.*
+2. HQC says a positive peak sets m0, and our code says a negative one does. Who is right?
+   *Both. HQC counts a 1 bit as positive and we count it as negative, so all signs are flipped.*
+3. Why make extra random tests when the official ones already pass?
+   *The official words have a clear winner. They would pass even with the wrong tie rule.*
+
+</details>

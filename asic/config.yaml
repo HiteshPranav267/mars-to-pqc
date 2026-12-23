@@ -1,0 +1,14 @@
+# LibreLane settings shared by all three decoders, so the comparison is fair.
+# asic/run.sh adds DESIGN_NAME, CLOCK_PERIOD and FP_CORE_UTIL.
+CLOCK_PORT: clk
+VERILOG_FILES:
+  - dir::../rtl/rm_encoder.sv
+  - dir::../rtl/rm_decoder_parallel.sv
+  - dir::../rtl/rm_decoder_butterfly.sv
+  - dir::../rtl/rm_decoder_correlator.sv
+# M = 5 and one copy: the Mariner 9 code.
+SYNTH_PARAMETERS:
+  - M=5
+  - COPIES=1
+USE_SLANG: true
+FP_CORE_UTIL: 45

@@ -15,7 +15,8 @@ LIB=$BUILD/rust/release/libmars_to_pqc.a
 # build NAME TOP TESTBENCH M COPIES
 build() {
     local params=(-GM="$4")
-    [[ $2 == rm_encoder ]] || params+=(-GCOPIES="$5")
+    [[ $2 == rm_decoder_* ]] && params+=(-GCOPIES="$5")
+    [[ $2 == rm13_decoder ]] && params=()
     verilator --cc --exe --build -O3 -Wall --prefix Vdut --top-module "$2" "${params[@]}" \
         -I"$ROOT/rtl" -CFLAGS "-O3 -march=native -DRM_M=$4 -DDUT_NAME='\"$2\"' -D$2" \
         -LDFLAGS "$LIB" --Mdir "$BUILD/$1" $([[ $3 == steps_tb.cpp ]] && echo --public-flat-rw) "$ROOT/rtl/$2.sv" "$ROOT/tb/$3" > "$BUILD/$1.log" 2>&1 ||
@@ -28,6 +29,7 @@ finish() { for j in "${jobs_[@]}"; do wait "$j"; done; jobs_=(); }  # stops the 
 
 start build steps_butterfly rm_decoder_butterfly steps_tb.cpp 5 1
 start build steps_correlator rm_decoder_correlator steps_tb.cpp 5 1
+start build rm13 rm13_decoder rm13_tb.cpp 3 1
 finish
 for m in 3 5 7; do start build "enc$m" rm_encoder encoder_tb.cpp "$m" 1; done
 finish
@@ -37,6 +39,7 @@ for d in parallel butterfly correlator; do start build "hqc_$d" "rm_decoder_$d" 
 finish
 
 for m in 3 5 7; do "$BUILD/enc$m/Vdut"; done
+"$BUILD/rm13/Vdut"
 "$BUILD/steps_butterfly/Vdut"
 "$BUILD/steps_correlator/Vdut"
 for d in parallel butterfly correlator; do

@@ -1,0 +1,22 @@
+rm_encoder M=3: all 16 messages, 0 wrong
+rm_encoder M=5: all 64 messages, 0 wrong
+rm_encoder M=7: all 256 messages, 0 wrong
+rm13_decoder: all 256 words, 0 wrong
+rm_decoder_butterfly   2000 words, 7744282 register values compared clock by clock, 0 wrong
+rm_decoder_correlator  2000 words, 258282 register values compared clock by clock, 0 wrong
+rm_decoder_parallel    random 200000                            199155 words checked, 0 wrong, answer after 12 clocks
+rm_decoder_correlator  random 200000                            199797 words checked, 0 wrong, answer after 33 clocks
+rm_decoder_butterfly   random 200000                            199797 words checked, 0 wrong, answer after 113 clocks
+rm_decoder_parallel    errors 0 3                               351296 words checked, 0 wrong, answer after 12 clocks
+rm_decoder_correlator  errors 0 3                               351296 words checked, 0 wrong, answer after 33 clocks
+rm_decoder_butterfly   errors 0 3                               351296 words checked, 0 wrong, answer after 113 clocks
+rm_decoder_parallel, HQC-1 size:
+official HQC-1 blocks: 46 checked, 0 wrong
+random words:          5000 checked, 0 wrong
+rm_decoder_butterfly, HQC-1 size:
+official HQC-1 blocks: 46 checked, 0 wrong
+random words:          5000 checked, 0 wrong
+rm_decoder_correlator, HQC-1 size:
+official HQC-1 blocks: 46 checked, 0 wrong
+random words:          5000 checked, 0 wrong
+all checks passed

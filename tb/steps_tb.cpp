@@ -58,7 +58,9 @@ int main() {
                 compare("register", clock, v, model_butterfly_register(received, butterflies, i));
             }
             compare("best size", clock, r.rm_decoder_butterfly__DOT__best_size, model_best_size(received, scanned));
-            if (scanned) compare("message", clock, dut.message, model_best_message(received, scanned));
+            // Until a score above 0 turns up, message still holds the answer to the previous word.
+            if (model_best_size(received, scanned) > 0)
+                compare("message", clock, dut.message, model_best_message(received, scanned));
             compare("out_valid", clock, dut.out_valid, clock == 113);
             clock_edge();
         }
@@ -68,7 +70,9 @@ int main() {
             const int scanned = clock - 1;
             compare("word", clock, r.rm_decoder_correlator__DOT__word == received, 1);
             compare("best size", clock, r.rm_decoder_correlator__DOT__best_size, model_best_size(received, scanned));
-            if (scanned) compare("message", clock, dut.message, model_best_message(received, scanned));
+            // Until a score above 0 turns up, message still holds the answer to the previous word.
+            if (model_best_size(received, scanned) > 0)
+                compare("message", clock, dut.message, model_best_message(received, scanned));
             compare("out_valid", clock, dut.out_valid, clock == 33);
             clock_edge();
         }
