@@ -204,3 +204,11 @@ h3 span.done { color: var(--pencil); }
   #registers { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   #compare-text, #butterfly-text { min-height: 4.5rem; }
 }
+
+/* hardware: layouts drawn to one scale, then the cost table */
+.dies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: end; margin: 0.8rem 0 1.2rem; }
+.dies img { display: block; width: var(--side); height: auto; filter: grayscale(1) contrast(1.3); }
+#cost-table { width: 100%; max-width: 44rem; }
+#cost-table th, #cost-table td { padding: 0.3rem 0.5rem 0.3rem 0; border-bottom: 1px solid var(--rule); font-weight: 400; vertical-align: bottom; }
+#cost-table th { text-align: left; color: var(--soft); }
+#cost-table td, #cost-table th[scope="col"] { text-align: right; }

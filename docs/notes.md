@@ -451,3 +451,96 @@ an attacker learns nothing from the clock. Our Rust makes no such promise.
    *The official words have a clear winner. They would pass even with the wrong tie rule.*
 
 </details>
+
+## Stage 7: area and timing on SKY130
+
+SKY130 is a real 130 nm chip process from SkyWater with open design files. "HD" is its high density set of ready-made
+gates. LibreLane takes the SystemVerilog all the way to a layout using open tools.
+
+### 1. Words you need
+
+- **Synthesis** turns SystemVerilog into a list of gates. Area is known, but wires are only guessed.
+- **Layout** places the gates and draws the wires. Now timing includes the real wires.
+- **Slack** is the time left over in the slowest path. Negative slack means the clock is too fast.
+- **Corner** is a mix of temperature, voltage and how the chip came out. The slow corner is 100 C and 1.60 V.
+  A design must work there, so that is the number to quote. The typical corner (25 C, 1.80 V) looks much better.
+- **DRC** checks that the layout can be made. **LVS** checks that it is still the same circuit as the gate list.
+
+### 2. Same clock, three decoders
+
+RM(1,5), one copy, 20 ns clock, the same settings for all three.
+
+| | Correlator | One butterfly | Parallel |
+|---|---|---|---|
+| Cell area after synthesis, um2 | 4,297 | 18,374 | 43,428 |
+| Cell area after layout, um2 | 5,378 | 22,848 | 53,317 |
+| Whole layout, um | 114 x 114 | 218 x 218 | 327 x 327 |
+| Slack after synthesis, slow corner | 5.72 ns | 7.02 ns | 14.71 ns |
+| Slack after layout, slow corner | 4.94 ns | 5.33 ns | 12.91 ns |
+| Slack after layout, typical corner | 12.35 ns | 12.46 ns | 14.18 ns |
+| DRC, LVS and antenna errors | 0 | 0 | 0 |
+
+Area grows by about a quarter in layout. The extra is buffers, the clock tree and small cells that tie down the silicon.
+
+### 3. Which one is best?
+
+Count area and speed together: **area x clocks per word**. Smaller is better.
+
+**Example:**
+
+- Correlator: 5,378 x 34 = 182,852
+- One butterfly: 22,848 x 114 = 2,604,672
+- Parallel: 53,317 x 1 = 53,317
+
+The parallel decoder is 9.9 times bigger than the correlator but takes 34 times as many words, so it does 3.4 times more
+work per um2. If one slow stream is all you have, the correlator is the right choice because it is the smallest. The
+one-butterfly decoder loses both ways: 4.2 times bigger than the correlator and 3.4 times slower.
+
+### 4. The shortest clock
+
+We made the clock shorter until the layout failed at the slow corner, in steps of 0.5 ns near the limit.
+
+| | Fails at | Works at | Words per second |
+|---|---|---|---|
+| Correlator | 15 ns (setup, by 0.06 ns) | 15.5 ns | 1.9 million |
+| One butterfly | 14.5 ns (setup, by 0.17 ns) | 15 ns | 0.6 million |
+| Parallel | 7.5 ns (hold, by 0.20 ns) | 9 ns | 111 million |
+
+The two serial decoders are limited by **setup**: the slowest path does not finish before the next clock edge.
+
+The parallel one is limited by **hold**: a new value reaches a register so soon that it spoils the old one. Its setup is
+fine even at 6 ns. The hold failures are at the input pins, and the flow assumes that inputs change 20% of a clock after the
+edge. With a shorter clock that is sooner. **Example:** at 6 ns the input changes at 1.20 ns and reaches the register at 1.61 ns, but
+the clock itself needs 1.67 ns to get there. So this limit depends partly on our assumption about the inputs. We did not
+try 8 or 8.5 ns.
+
+### 5. What went wrong first
+
+The first correlator layout had 50 pins with edges slower than the 0.75 ns target. The tool had used *delay cells* as
+ordinary buffers. Those have a weak output on purpose. Banning them and the smallest buffer (`asic/config.yaml`) fixed the
+typical corner, made the circuit 6% smaller and gave 1.9 ns more slack.
+
+**Still open:** at the slow corner some edges miss the target. At 20 ns the worst are 0.79 ns (correlator, 11 pins),
+0.91 ns (butterfly, 154 pins) and 0.93 ns (parallel, 37 pins). The library itself allows at least 1.0 ns, so
+this is a missed target and not a broken limit, but a chip team would clean it up.
+
+### 6. What was checked, and what was not
+
+- The gate lists after layout were simulated with 2,000 words each and gave the right answers. That checks the logic. The
+  gates had no real delays in that simulation, so timing rests on the timing reports.
+- Nothing was manufactured.
+- We did not measure power. Tool numbers for power need realistic input data, which we did not set up.
+- These are the versions for one copy. The HQC-sized RM(1,7) versions were simulated but not laid out.
+
+Raw reports and commands: [results/asic](results/asic/README.md).
+
+<details><summary>Check yourself: stage 7</summary>
+
+1. A decoder has 5 ns of slack at a 20 ns clock. Roughly how fast can it run?
+   *About 15 ns, or 67 MHz. The slowest path takes 20 - 5 = 15 ns.*
+2. Why quote the slow corner when the typical one looks much better?
+   *Some chips come out slow and some run hot. The clock has to work for them too.*
+3. The parallel decoder is 10 times bigger. When is it still the better choice?
+   *When you need many words per second. Matching it takes 34 correlators, which is 3.4 times more area.*
+
+</details>

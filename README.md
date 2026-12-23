@@ -27,6 +27,10 @@ In Linux or WSL, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-b
     tb/run.sh full              # every case in the table below, about 20 minutes
     sby -f formal/rm13.sby      # the proof
 
+With Docker, to repeat a layout (the first run downloads the SKY130 files):
+
+    asic/run.sh layout rm_decoder_correlator 20     # design, clock in ns
+
 ## Results
 
 **Photo**, 320 x 182 pixels, wrong pixels after noise ([all rows](docs/results/photo_report.txt)):
@@ -39,7 +43,18 @@ In Linux or WSL, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-b
 
 The code sends 32 bits for every 6, so the last column is the fair one: the plain picture gets the same total energy.
 
-**Hardware**: area and timing on SKY130 are not measured yet.
+**Hardware**, RM(1,5) decoders laid out on SKY130 HD (130 nm) with LibreLane. Numbers are after layout:
+
+| | Correlator | One butterfly | Parallel |
+|---|---|---|---|
+| Clocks per word | 34 | 114 | 1 |
+| Cell area at a 20 ns clock | 5,378 um2 | 22,848 um2 | 53,317 um2 |
+| Worst slack at 20 ns, slow corner (100 C, 1.60 V) | 4.94 ns | 5.33 ns | 12.91 ns |
+| Shortest clock tried that met timing, slow corner | 15.5 ns | 15 ns | 9 ns |
+| Million words per second at that clock | 1.9 | 0.6 | 111.1 |
+
+DRC, LVS and antenna checks are clean. Some signal edges miss the flow's 0.75 ns target at the slow corner (worst 0.93 ns at
+a 20 ns clock). No power numbers, and nothing was manufactured. [Raw reports](docs/results/asic/README.md).
 
 ## Proved or tested?
 
@@ -62,7 +77,7 @@ of memory to build. Version to use: [anthropics/rattle](https://github.com/anthr
 | RTL parallel RM(1,5) decoder against Rust | all 4,294,967,296 possible received words |
 | RTL correlator and one-butterfly RM(1,5) decoders against Rust | 64 messages with every pattern of 0 to 7 errors, 288,951,872 words each |
 
-**Randomly tested:** the RTL decoders with gaps and resets, the HQC-sized decoders (5,000 words each), and RM(1,7) in Rust
+**Randomly tested:** the RTL decoders with gaps and resets, the gate lists after layout (2,000 words each, no gate delays), the HQC-sized decoders (5,000 words each), and RM(1,7) in Rust
 with as many errors as it is guaranteed to fix.
 
 **Checked against official data:** RM(1,7) with 3 and 5 copies matches the encoder and decoder values published for
@@ -72,8 +87,9 @@ HQC-1, HQC-3 and HQC-5, and the official C code on 816 random words. The HQC-1 v
 
 Notes with worked examples and questions: [docs/notes.md](docs/notes.md).
 
-- A fast algorithm does not always give a small circuit. The fast transform with one butterfly needs far more hardware
-  than simply comparing with one pattern per clock, and it is slower.
+- A fast algorithm does not always give a small circuit. The fast transform with one butterfly is 4 times bigger than
+  comparing with one pattern per clock, and 3 times slower.
+- The biggest decoder is the most efficient: 10 times the area of the smallest, 34 times the words per clock.
 - "The code wins" depends on what you compare. At 10% noise it looks 340 times better, or 6 times with equal energy.
 - Many lectures say Mariner 9 sent one 6-bit pixel per codeword. NASA's own guide says its pixels had 9 bits.
 

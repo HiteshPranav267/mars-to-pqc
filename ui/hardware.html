@@ -66,9 +66,28 @@
     <p id="butterfly-text"></p>
   </section>
 
-  <section aria-labelledby="h-cost" id="cost" hidden>
+  <section aria-labelledby="h-cost" id="cost">
     <h2 id="h-cost"><span>3</span> What each one costs</h2>
-    <div id="cost-table"></div>
+    <p>All three went through the same steps, from SystemVerilog to a finished layout for SkyWater's 130 nm process, with a
+    20 ns clock. The pictures are to the same scale.</p>
+    <div class="dies">
+      <figure style="--side: 34.9%"><img src="../docs/results/asic/rm_decoder_correlator-layout-20/layout.png" alt="Layout of the correlator decoder"><figcaption>Correlator<br>114 µm wide</figcaption></figure>
+      <figure style="--side: 66.8%"><img src="../docs/results/asic/rm_decoder_butterfly-layout-20/layout.png" alt="Layout of the one butterfly decoder"><figcaption>One butterfly<br>218 µm wide</figcaption></figure>
+      <figure style="--side: 100.0%"><img src="../docs/results/asic/rm_decoder_parallel-layout-20/layout.png" alt="Layout of the parallel decoder"><figcaption>Parallel<br>327 µm wide</figcaption></figure>
+    </div>
+    <table id="cost-table">
+      <tr><td></td><th scope="col">Correlator</th><th scope="col">One butterfly</th><th scope="col">Parallel</th></tr>
+      <tr><th scope="row">Area of the cells, µm²</th><td>5,378</td><td>22,848</td><td>53,317</td></tr>
+      <tr><th scope="row">Clocks per word</th><td>34</td><td>114</td><td>1</td></tr>
+      <tr><th scope="row">Area × clocks per word</th><td>182,852</td><td>2,604,672</td><td>53,317</td></tr>
+      <tr><th scope="row">Shortest clock that passed</th><td>15.5 ns</td><td>15 ns</td><td>9 ns</td></tr>
+      <tr><th scope="row">Million words per second</th><td>1.9</td><td>0.6</td><td>111.1</td></tr>
+    </table>
+    <p>The parallel decoder is ten times bigger than the correlator but takes 34 times as many words per clock, so it does
+    more work for its size. The one-butterfly decoder loses to the correlator on both size and speed.</p>
+    <p class="note">Numbers after layout with LibreLane and SKY130 HD, one copy of the code. A clock passes if timing is met
+    at every corner, including the slow one (100 °C, 1.60 V). The parallel limit also depends on when we assume the inputs
+    change. Nothing was manufactured. Reports are in docs/results/asic.</p>
   </section>
 
   <section aria-labelledby="h-proof">
@@ -83,8 +102,8 @@
   </section>
 </main>
 
-<footer>Every number here comes from the Rust model, compiled to WebAssembly. A testbench checks that
-  the registers shown match the SystemVerilog, clock by clock. Educational only.</footer>
+<footer>Sections 1 and 2 run the Rust model, compiled to WebAssembly. A testbench checks that the registers shown
+  match the SystemVerilog, clock by clock. Educational only.</footer>
 <script src="model.js"></script>
 <script src="common.js"></script>
 <script src="hardware.js"></script>

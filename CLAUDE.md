@@ -33,7 +33,7 @@ NIST selected for post-quantum cryptography.
 Full HQC, Reed-Solomon, side-channel protection. Educational only, not for real security.
 
 ## Status
-Stages 1 to 4 and 6 done (2026-12-23), except SKY130 area and timing, which are next.
+Stages 1 to 4, 6 and 7 done (2026-12-23). Stage 5 is waiting: see below.
 
 - Stage 4: three RM(1,5) decoders. Parallel checked on all 2^32 words, the two serial ones on all 0-7 error patterns.
 - Stage 5: Rattle proof of the Rust RM(1,3) not done yet: waiting for a Rattle compiler, which needs about 32 GB of
@@ -41,6 +41,9 @@ Stages 1 to 4 and 6 done (2026-12-23), except SKY130 area and timing, which are 
   first Rattle proof, so keep the RM(1,3) code in model/src/lib.rs small and plain.
   Extra, done: SymbiYosys proof of the RM(1,3) RTL (not of the Rust).
 - Stage 6: RM(1,7) with 3 and 5 copies matches the official HQC v5.1.1 values.
+- Stage 7: all three RM(1,5) decoders laid out on SKY130 HD, DRC and LVS clean (docs/results/asic). Shortest clocks that
+  met timing: 15.5, 15 and 9 ns (correlator, butterfly, parallel). Open: slow edges at the slow corner, no power numbers,
+  RM(1,7) not laid out.
 - Mariner 9 used RM(1,5) (JPL TR 32-1526 Vol. IV), but its pixels had 9 bits, not 6 (JPL TM 33-723).
 
 Conventions: m0 is the top bit of the message, position i is bit i of the word, ties go to the
