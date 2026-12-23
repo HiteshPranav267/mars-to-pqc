@@ -1,5 +1,5 @@
 // Prints one table row per finished LibreLane run.
-// Usage: node asic/summary.mjs WORK_FOLDER
+// Usage: node asic/summary.mjs FOLDER     docs/results/asic, or the WORK folder of run.sh
 import fs from "fs";
 import path from "path";
 
@@ -8,8 +8,8 @@ const n = (v, digits) => (v === undefined || !Number.isFinite(Number(v)) ? "-" :
 console.log("| Run | Clock ns | Cells | Cell area um2 | Die area um2 | Slack slow ns | Slack typical ns | Worst hold ns | DRC | LVS | Antenna | Slew warnings | Capacitance warnings |");
 console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const run of fs.readdirSync(work).sort()) {
-  const file = path.join(work, run, "asic/runs/run/final/metrics.json");
-  if (!fs.existsSync(file)) continue;
+  const file = ["metrics.json", "asic/runs/run/final/metrics.json"].map((f) => path.join(work, run, f)).find(fs.existsSync);
+  if (!file) continue;
   // LibreLane writes Infinity where there is no such path, which is not valid JSON.
   const m = JSON.parse(fs.readFileSync(file, "utf8").replace(/-?Infinity/g, "null"));
   // "ws" is the worst slack: time left over in the slowest path. Negative means too slow.
