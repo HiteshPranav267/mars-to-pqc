@@ -5,8 +5,8 @@ import path from "path";
 
 const work = process.argv[2];
 const n = (v, digits) => (v === undefined || !Number.isFinite(Number(v)) ? "-" : Number(v).toFixed(digits));
-console.log("| Run | Clock ns | Cells | Cell area um2 | Die area um2 | Slack slow ns | Slack typical ns | Worst hold ns | DRC | LVS | Antenna |");
-console.log("|---|---|---|---|---|---|---|---|---|---|---|");
+console.log("| Run | Clock ns | Cells | Cell area um2 | Die area um2 | Slack slow ns | Slack typical ns | Worst hold ns | DRC | LVS | Antenna | Slew warnings | Capacitance warnings |");
+console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const run of fs.readdirSync(work).sort()) {
   const file = path.join(work, run, "asic/runs/run/final/metrics.json");
   if (!fs.existsSync(file)) continue;
@@ -20,5 +20,6 @@ for (const run of fs.readdirSync(work).sort()) {
   console.log(`| ${run} | ${run.split("-").pop()} | ${m["design__instance__count__stdcell"] ?? m["design__instance__count"]} | ` +
     `${n(m["design__instance__area__stdcell"] ?? m["design__instance__area"], 0)} | ${n(m["design__die__area"], 0)} | ` +
     `${n(worst("setup", "_ss_"), 2)} | ${n(worst("setup", "_tt_"), 2)} | ${n(worst("hold", ""), 2)} | ` +
-    `${drc ?? "-"} | ${m["design__lvs_error__count"] ?? "-"} | ${m["route__antenna_violation__count"] ?? "-"} |`);
+    `${drc ?? "-"} | ${m["design__lvs_error__count"] ?? "-"} | ${m["route__antenna_violation__count"] ?? "-"} | ` +
+    `${m["design__max_slew_violation__count"] ?? "-"} | ${m["design__max_cap_violation__count"] ?? "-"} |`);
 }
