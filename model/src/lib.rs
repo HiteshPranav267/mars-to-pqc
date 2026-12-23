@@ -1,5 +1,6 @@
 //! Reed-Muller codes. This file is RM(1,3): 4 message bits sent as 8, 1 flipped bit fixed.
 //! rm15.rs is the Mariner 9 code. photo.rs sends pictures with it.
+//! rm17.rs is the inner code of HQC.
 //! The maths is worked by hand in docs/notes.md. Read that first.
 //!
 //! Bit layout (matches how HQC lays out its bigger RM(1,7) code):
@@ -11,6 +12,7 @@
 
 pub mod photo;
 pub mod rm15;
+pub mod rm17;
 pub mod transform;
 pub mod wasm;
 
