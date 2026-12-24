@@ -1,0 +1,121 @@
+//! RM(1,3): 4 message bits sent as 8, any 1 flipped bit repaired.
+//! The same method as model/src/lib.rs, with the loops written out so each step has a name.
+#![targets("x86_64-linux")]
+
+/// Bit i of the word is m0 XOR parity(i AND m1m2m3).
+#[total]
+pub fn encode(message: u8) -> u8
+    requires { message < 16 }
+    ensures { result ≡ specs.codeword message }
+{
+    let m0 = message / 8;
+    let m1 = message / 4 % 2;
+    let m2 = message / 2 % 2;
+    let m3 = message % 2;
+    let b0 = m0;
+    let b1 = (m0 + m3) % 2;
+    let b2 = (m0 + m2) % 2;
+    let b3 = (m0 + m2 + m3) % 2;
+    let b4 = (m0 + m1) % 2;
+    let b5 = (m0 + m1 + m3) % 2;
+    let b6 = (m0 + m1 + m2) % 2;
+    let b7 = (m0 + m1 + m2 + m3) % 2;
+    b0 + b1 * 2 + b2 * 4 + b3 * 8 + b4 * 16 + b5 * 32 + b6 * 64 + b7 * 128
+}
+
+/// A 0 becomes +1 and a 1 becomes -1.
+#[total]
+fn sign(bit: u8) -> i32
+    ensures { result ≡ specs.sign bit }
+{
+    if bit == 0 { 1 } else { -1 }
+}
+
+/// Keeps the entry that is further from zero. On a tie the earlier one stays.
+#[total]
+fn further(position: u8, value: i32, new_position: u8, new_value: i32) -> (u8, i32)
+    ensures { result ≡ specs.further position value new_position new_value }
+{
+    if value.unsigned_abs() < new_value.unsigned_abs() {
+        (new_position, new_value)
+    } else {
+        (position, value)
+    }
+}
+
+/// Fast Hadamard transform, then the entry furthest from zero gives the message.
+#[total]
+pub fn decode(word: u8) -> u8
+    ensures computes { result ≡ specs.decoded word }
+    ensures repairs { (m k : ℕ) → m < 16 → word ≡ specs.received m k → result ≡ m }
+{
+    let s0 = sign(word % 2);
+    let s1 = sign(word / 2 % 2);
+    let s2 = sign(word / 4 % 2);
+    let s3 = sign(word / 8 % 2);
+    let s4 = sign(word / 16 % 2);
+    let s5 = sign(word / 32 % 2);
+    let s6 = sign(word / 64 % 2);
+    let s7 = sign(word / 128 % 2);
+    // Stage 0: pairs 1 apart
+    let (a0, a1) = (s0 + s1, s0 - s1);
+    let (a2, a3) = (s2 + s3, s2 - s3);
+    let (a4, a5) = (s4 + s5, s4 - s5);
+    let (a6, a7) = (s6 + s7, s6 - s7);
+    // Stage 1: pairs 2 apart
+    let (b0, b2) = (a0 + a2, a0 - a2);
+    let (b1, b3) = (a1 + a3, a1 - a3);
+    let (b4, b6) = (a4 + a6, a4 - a6);
+    let (b5, b7) = (a5 + a7, a5 - a7);
+    // Stage 2: pairs 4 apart
+    let (c0, c4) = (b0 + b4, b0 - b4);
+    let (c1, c5) = (b1 + b5, b1 - b5);
+    let (c2, c6) = (b2 + b6, b2 - b6);
+    let (c3, c7) = (b3 + b7, b3 - b7);
+    let (p1, v1) = further(0, c0, 1, c1);
+    let (p2, v2) = further(p1, v1, 2, c2);
+    let (p3, v3) = further(p2, v2, 3, c3);
+    let (p4, v4) = further(p3, v3, 4, c4);
+    let (p5, v5) = further(p4, v4, 5, c5);
+    let (p6, v6) = further(p5, v5, 6, c6);
+    let (p7, v7) = further(p6, v6, 7, c7);
+    if v7 < 0 { 8 + p7 } else { p7 }
+}
+
+/// What the channel does: flips the bit at `position`, or nothing from 8 up.
+#[total]
+pub fn flip(word: u8, position: u8) -> u8
+    ensures { result ≡ specs.flipped word position }
+{
+    if position < 8 { word ^ (1u8 << position) } else { word }
+}
+
+/// The claim in one line: send any message, flip any one bit or none, get the message back.
+#[total]
+pub fn round_trip(message: u8, position: u8) -> u8
+    requires { message < 16 }
+    ensures { result ≡ message }
+{
+    decode(flip(encode(message), position))
+}
+
+/// Prints the answer for every input, so model/tests/rattle.rs can compare them with the Rust model.
+#[unconfined]
+fn main() {
+    let mut message: u8 = 0;
+    while message < 16 {
+        println!("encode {} {}", message, encode(message));
+        let mut position: u8 = 0;
+        while position < 9 {
+            println!("round_trip {} {} {}", message, position, round_trip(message, position));
+            position += 1;
+        }
+        message += 1;
+    }
+    let mut word: u8 = 0;
+    while word < 255 {
+        println!("decode {} {}", word, decode(word));
+        word += 1;
+    }
+    println!("decode 255 {}", decode(255));
+}

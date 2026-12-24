@@ -1,0 +1,23 @@
+refused: encoder forgets m3 in bit 5
+    error: computed as far as they go, the two types differ only where one has `2` (expected) and the other has `2 + known.args.message % 2` (found)
+    --> proofs/Lib.antt:19
+refused: butterfly adds where it should subtract
+    error: prove a part of the goal as a lemma of its own, with fewer hypotheses in reach; name the hypotheses that the call needs after `only`, `grind only (…)`: it then reads no others
+    --> proofs/Lib.antt:24
+    goal returns-clause-computes, line 82
+refused: sign of the peak is read backwards
+    error: prove a part of the goal as a lemma of its own, with fewer hypotheses in reach; name the hypotheses that the call needs after `only`, `grind only (…)`: it then reads no others
+    --> proofs/Lib.antt:24
+    goal returns-clause-computes, line 82
+refused: last entry is never looked at
+    error: prove a part of the goal as a lemma of its own, with fewer hypotheses in reach; name the hypotheses that the call needs after `only`, `grind only (…)`: it then reads no others
+    --> proofs/Lib.antt:24
+    goal returns-clause-computes, line 82
+refused: same butterfly mistake in the code and in the maths
+    error: expected type `false ≡ true`, but this has type `false ≡ false`
+    --> proofs/Repair.antt:21
+refused: false claim: two flips are repaired
+    error: `round_trip` has goals that its tactic doesn't prove
+    --> src/main.rt:95
+    goal returns, line 99
+every mistake was refused

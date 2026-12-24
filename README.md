@@ -25,7 +25,8 @@ In Linux or WSL, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-b
 
     tb/run.sh                   # RTL against the Rust model
     tb/run.sh full              # every case in the table below, about 20 minutes
-    sby -f formal/rm13.sby      # the proof
+    sby -f formal/rm13.sby      # the proof about the circuit
+    RATTLE=/path/to/rattle/rattle bash formal/rattle/run.sh     # the Rattle proof, see formal/rattle/README.md
 
 With Docker, to repeat a layout (the first run downloads the SKY130 files):
 
@@ -58,13 +59,19 @@ a 20 ns clock). No power numbers, and nothing was manufactured. [Raw reports](do
 
 ## Proved or tested?
 
-**Proved** (SymbiYosys): the RM(1,3) encoder and decoder in SystemVerilog give back every message when at most one bit
-flips. The same check fails with two flips, as it should. This is a proof about `rtl/rm_encoder.sv` with M = 3 and
-`rtl/rm13_decoder.sv`, not about the Rust code or the larger decoders.
+**Proved**, two separate claims about two separate things:
 
-**Not done yet:** a Rattle proof of the Rust RM(1,3) code. It is waiting for a Rattle compiler, which needs about 32 GB
-of memory to build. Version to use: [anthropics/rattle](https://github.com/anthropics/rattle), commit
-3237c1496bb7566637d2bacf51c67d8c984d4e56.
+| What | Tool | Claim |
+|---|---|---|
+| A small RM(1,3) program, [formal/rattle](formal/rattle) | [Rattle](https://github.com/anthropics/rattle) | For every message and any one flipped bit or none, `round_trip` returns the message. It also never overflows, never panics and always finishes |
+| The RM(1,3) circuit, `rtl/rm_encoder.sv` with M = 3 and `rtl/rm13_decoder.sv` | SymbiYosys | Every message comes back when at most one bit flips |
+
+Both are shown to be able to fail. Rattle refuses all [six planted mistakes](formal/rattle/results/broken.txt), one of them the
+false claim that two flips are repaired. The circuit's check also fails with two flips, as it should.
+Neither proof covers the larger decoders.
+
+The Rattle program is a port of the Rust RM(1,3) code, not the same file. The two give the same answer on all 16
+messages and all 256 received words (`cargo test --test rattle`).
 
 **Exhaustively tested** (every case was run):
 
@@ -95,6 +102,7 @@ Notes with worked examples and questions: [docs/notes.md](docs/notes.md).
 
 ## Known limits
 
+- Rattle is an unmaintained research preview with known holes. Its proof trusts Rattle's proof checker and front end.
 - Educational only. This is one layer of HQC, with no Reed-Solomon code, no cryptography and no protection against timing attacks.
 - The decoders settle each bit as 0 or 1 first. Real receivers do better by keeping the signal strength.
 - Beyond the guaranteed number of errors the decoder still answers and does not say it is unsure.

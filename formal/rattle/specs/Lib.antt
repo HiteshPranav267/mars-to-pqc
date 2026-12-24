@@ -1,0 +1,68 @@
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌*◌, ◌/◌, ◌%◌, ◌^◌
+from RattleGenerated.Prelude use Bool, bit_and, bit_xor, cond, eqb, ltb, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Integer use ltb_ℤ, magnitude, negsuc
+
+-- 1 if x (below 8) has an odd number of 1 bits, otherwise 0.
+abbrev pub parity : ℕ → ℕ
+parity x = (x % 2 + x / 2 % 2 + x / 4 % 2) % 2
+
+-- The encoding rule: bit i is m0 xor parity(i and m1m2m3). m0 is the top bit of the message.
+abbrev pub code_bit : ℕ → ℕ → ℕ
+code_bit m i = (m / 8 + parity (bit_and i (m % 8))) % 2
+
+-- The eight bits as one number. Bit i has weight 2^i.
+abbrev pub codeword : ℕ → ℕ
+codeword m =
+  code_bit m 0 + code_bit m 1 * 2 + code_bit m 2 * 4 + code_bit m 3 * 8
+  + code_bit m 4 * 16 + code_bit m 5 * 32 + code_bit m 6 * 64 + code_bit m 7 * 128
+
+-- Bit k of the word flips. Any k from 8 up means that nothing flips.
+abbrev pub flipped : ℕ → ℕ → ℕ
+flipped word k = cond (ltb k 8) (bit_xor word (2 ^ k)) word
+
+abbrev pub received : ℕ → ℕ → ℕ
+received m k = flipped (codeword m) k
+
+-- 0 becomes +1 and anything else becomes -1.
+abbrev pub sign : ℕ → ℤ
+sign bit = cond (eqb bit 0) (pos 1) (negsuc 0)
+
+-- The entry further from zero, with its position. On a tie the first one stays.
+abbrev pub further : ℕ → ℤ → ℕ → ℤ → ℕ × ℤ
+further i x j y = cond (ltb (magnitude x) (magnitude y)) (j, y) (i, x)
+
+-- What the decoder computes. The proof that it repairs a flip is in proofs/Repair.antt.
+abbrev pub decoded : ℕ → ℕ
+decoded w =
+  let s0 : ℤ = sign (w % 2) in
+  let s1 : ℤ = sign (w / 2 % 2) in
+  let s2 : ℤ = sign (w / 4 % 2) in
+  let s3 : ℤ = sign (w / 8 % 2) in
+  let s4 : ℤ = sign (w / 16 % 2) in
+  let s5 : ℤ = sign (w / 32 % 2) in
+  let s6 : ℤ = sign (w / 64 % 2) in
+  let s7 : ℤ = sign (w / 128 % 2) in
+  let a0 : ℤ = s0 +ℤ s1 in
+  let a1 : ℤ = s0 -ℤ s1 in
+  let a2 : ℤ = s2 +ℤ s3 in
+  let a3 : ℤ = s2 -ℤ s3 in
+  let a4 : ℤ = s4 +ℤ s5 in
+  let a5 : ℤ = s4 -ℤ s5 in
+  let a6 : ℤ = s6 +ℤ s7 in
+  let a7 : ℤ = s6 -ℤ s7 in
+  let b0 : ℤ = a0 +ℤ a2 in
+  let b2 : ℤ = a0 -ℤ a2 in
+  let b1 : ℤ = a1 +ℤ a3 in
+  let b3 : ℤ = a1 -ℤ a3 in
+  let b4 : ℤ = a4 +ℤ a6 in
+  let b6 : ℤ = a4 -ℤ a6 in
+  let b5 : ℤ = a5 +ℤ a7 in
+  let b7 : ℤ = a5 -ℤ a7 in
+  let r1 : ℕ × ℤ = further 0 (b0 +ℤ b4) 1 (b1 +ℤ b5) in
+  let r2 : ℕ × ℤ = further r1.0 r1.1 2 (b2 +ℤ b6) in
+  let r3 : ℕ × ℤ = further r2.0 r2.1 3 (b3 +ℤ b7) in
+  let r4 : ℕ × ℤ = further r3.0 r3.1 4 (b0 -ℤ b4) in
+  let r5 : ℕ × ℤ = further r4.0 r4.1 5 (b1 -ℤ b5) in
+  let r6 : ℕ × ℤ = further r5.0 r5.1 6 (b2 -ℤ b6) in
+  let r7 : ℕ × ℤ = further r6.0 r6.1 7 (b3 -ℤ b7) in
+  cond (ltb_ℤ r7.1 (pos 0)) (8 + r7.0) r7.0

@@ -1,0 +1,41 @@
+-- The finite facts. AnTT computes every case, so each one is a proof and not a sample.
+from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌, ◌/◌, ◌%◌, ◌*◌, ◌+◌
+from RattleGenerated.Prelude use refl, ◌≡◌, ◌⊎◌, inl, inr
+from native.Bool use eq_of_all_below
+from std.Path use ap, sym, ◌∙◌
+from Rattle.rm13.specs use codeword, decoded, received
+
+-- What the encoder adds up, from its four message bits.
+abbrev pub added : ℕ → ℕ → ℕ → ℕ → ℕ
+added m0 m1 m2 m3 =
+  m0 + (m0 + m3) % 2 * 2 + (m0 + m2) % 2 * 4 + (m0 + m2 + m3) % 2 * 8 + (m0 + m1) % 2 * 16
+  + (m0 + m1 + m3) % 2 * 32 + (m0 + m1 + m2) % 2 * 64 + (m0 + m1 + m2 + m3) % 2 * 128
+
+-- It is the encoding rule, for all 16 messages.
+pub added_is_codeword : (m : ℕ) → m < 16 → added (m / 8) (m / 4 % 2) (m / 2 % 2) (m % 2) ≡ codeword m
+added_is_codeword = eq_of_all_below 16 (λ m. added (m / 8) (m / 4 % 2) (m / 2 % 2) (m % 2)) codeword refl
+
+-- The decoder undoes any one flip: 16 messages x 9 choices (8 flips and none).
+-- Case number c stands for message c / 9 and choice c % 9.
+pub every_case : (c : ℕ) → c < 144 → decoded (received (c / 9) (c % 9)) ≡ c / 9
+every_case = eq_of_all_below 144 (λ c. decoded (received (c / 9) (c % 9))) (λ c. c / 9) refl
+
+pub near_repaired : (m k : ℕ) → m < 16 → k ≤ 8 → decoded (received m k) ≡ m
+near_repaired m k small near =
+  let message : (m * 9 + k) / 9 ≡ m = omega in
+  let place : (m * 9 + k) % 9 ≡ k = omega in
+  let numbered : decoded (received ((m * 9 + k) / 9) ((m * 9 + k) % 9)) ≡ (m * 9 + k) / 9 =
+    every_case (m * 9 + k) omega in
+  ap (λ x. decoded (received x k)) (sym message)
+    ∙ ap (λ y. decoded (received ((m * 9 + k) / 9) y)) (sym place) ∙ numbered ∙ message
+
+-- Any k above 8 also means that nothing flips, so it is the same as k = 8.
+pub far_is_eight : (m k : ℕ) → 8 ≤ k → received m k ≡ received m 8
+far_is_eight m k far = grind
+
+pub repaired : (m k : ℕ) → m < 16 → decoded (received m k) ≡ m
+repaired m k small =
+  let cases : (k ≤ 8) ⊎ (8 ≤ k) = omega in
+  elim cases [
+    inl near ↦ near_repaired m k small near
+  | inr far ↦ ap decoded (far_is_eight m k far) ∙ near_repaired m 8 small omega ]

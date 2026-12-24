@@ -370,8 +370,40 @@ We also planted a bug (subtracting the wrong way round) and the proof failed.
 - It is about `rtl/rm_encoder.sv` with M = 3 and `rtl/rm13_decoder.sv`. Nothing else.
 - It is not a proof of the Rust model. That was tested on all 256 words, and the circuit was compared with it on
   the same 256.
-- **The planned Rattle proof is not done yet.** It is waiting for a Rattle compiler, which needs about 32 GB of memory to
-  build. This laptop has 15 GB. Version to use: anthropics/rattle, commit 3237c1496bb7566637d2bacf51c67d8c984d4e56.
+
+### 4. The Rattle proof: code that will not build unless it is right
+
+Rattle looks like Rust, but a function can carry a **contract**, and the build fails unless the contract is proved.
+
+    pub fn round_trip(message: u8, position: u8) -> u8
+        requires { message < 16 }
+        ensures { result ≡ message }
+    {
+        decode(flip(encode(message), position))
+    }
+
+`requires` is what the caller must promise. `ensures` is what the function promises back. In C++ you would write
+`assert(result == message)`, which checks one run at a time, while it runs. Here it is settled for every run, at build time.
+
+**The proof has two halves.**
+
+1. *The code does this maths.* `specs/Lib.antt` describes the decoder as a formula called `decoded`. Rattle works through the
+   code line by line and shows the result equals `decoded word`. It also shows no addition overflows: every value stays
+   between -8 and +8.
+2. *The maths repairs a flip.* 16 messages times 9 choices (8 flips and none) is 144 cases. The proof checker computes them all.
+
+**Worked example of the numbering.** The 144 cases are numbered 0 to 143, and case c means message c / 9 with choice c % 9.
+Case 100 is message 11 (since 11 x 9 = 99) with choice 1, so bit 1 of the codeword for 1011 flips. The checker computes
+`decoded` of that word and gets 11.
+
+Put together: code = `decoded`, and `decoded` gives back the message, so the code gives back the message.
+
+**Can it fail?** `formal/rattle/break.sh` plants six mistakes and all are refused. The most useful one breaks a butterfly in the
+code *and* in the formula in the same way. Half 1 still holds, and half 2 catches it: the checker needs `true` and computes `false`.
+
+**What it does not say.** It is about the program in `formal/rattle`, a port of the Rust code, not the Rust file. A test compares
+the two on every input. It says nothing about the RTL. It trusts Rattle's proof checker, the step that reads the source,
+and its models of the processor and Linux. Rattle's own authors list known holes and say not to use it in production.
 
 <details><summary>Check yourself: stage 5</summary>
 
@@ -381,6 +413,12 @@ We also planted a bug (subtracting the wrong way round) and the proof failed.
    *Assumed: at most one flipped bit. Asserted: the decoded message equals the one sent.*
 3. Does this proof tell us the Mariner 9 decoder is right?
    *No. That is a different circuit. It was tested against the model, with the coverage listed in stage 4.*
+4. In the Rattle proof, why are two halves needed?
+   *Computing 144 cases only tells us about the formula. The other half ties the formula to the code that really runs.*
+5. `round_trip` is proved. Is `model/src/lib.rs` proved too?
+   *No. It is separate code. It was compared with the proved program on all 16 messages and all 256 words.*
+6. Why does `round_trip` need `requires { message < 16 }`?
+   *A message has 4 bits. For 16 and up the code has no codeword, and the claim would be false.*
 
 </details>
 

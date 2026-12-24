@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Repair
+
+from RattleGenerated.Prelude use ◌≡◌
+from std.Path use ap, ◌∙◌
+from Rattle.rm13.specs use decoded
+from Rattle.rm13.crate.needs use decode-returns-clause-repairs-goal, encode-returns-goal
+from Rattle.rm13.crate.proofs.Repair use added_is_codeword, repaired
+from Rattle.core.specs.Lemmas.Auto use auto
+
+pub ruleset default_tactic = (auto)
+
+pub encode-returns {𝓁} : encode-returns-goal {𝓁}
+encode-returns known =
+  rw (known.b1.is, known.b2.is, known.b3.is, known.b4.is, known.b5.is, known.b6.is, known.b7.is,
+      known.m0.is, known.m1.is, known.m2.is, known.m3.is)
+    (added_is_codeword _ known.requires)
+
+-- The code computes `decoded`, and `decoded` undoes any one flip.
+pub decode-returns-clause-repairs {𝓁} : decode-returns-clause-repairs-goal {𝓁}
+decode-returns-clause-repairs known m k small arrived =
+  let computed : known.if-v7-lt0.value ≡ decoded known.args.word = grind (auto) in
+  computed ∙ ap decoded arrived ∙ repaired m k small

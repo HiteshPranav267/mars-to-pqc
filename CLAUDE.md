@@ -33,13 +33,13 @@ NIST selected for post-quantum cryptography.
 Full HQC, Reed-Solomon, side-channel protection. Educational only, not for real security.
 
 ## Status
-Stages 1 to 4, 6 and 7 done (2026-12-23). Stage 5 is waiting: see below.
+All 7 stages done (2026-12-24).
 
 - Stage 4: three RM(1,5) decoders. Parallel checked on all 2^32 words, the two serial ones on all 0-7 error patterns.
-- Stage 5: Rattle proof of the Rust RM(1,3) not done yet: waiting for a Rattle compiler, which needs about 32 GB of
-  memory to build. Pinned commit: anthropics/rattle 3237c1496bb7566637d2bacf51c67d8c984d4e56. This will be the
-  first Rattle proof, so keep the RM(1,3) code in model/src/lib.rs small and plain.
-  Extra, done: SymbiYosys proof of the RM(1,3) RTL (not of the Rust).
+- Stage 5 done (2026-12-24): Rattle proof in formal/rattle, for a port of the Rust RM(1,3) code. The port is compared with the
+  Rust on every input by model/tests/rattle.rs. Built with anthropics/rattle 3237c1496bb7566637d2bacf51c67d8c984d4e56.
+  If the port changes: rerun formal/rattle/run.sh and break.sh, then cargo test.
+  Extra: SymbiYosys proof of the RM(1,3) RTL.
 - Stage 6: RM(1,7) with 3 and 5 copies matches the official HQC v5.1.1 values.
 - Stage 7: all three RM(1,5) decoders laid out on SKY130 HD, DRC and LVS clean (docs/results/asic). Shortest clocks that
   met timing: 15.5, 15 and 9 ns (correlator, butterfly, parallel). Open: slow edges at the slow corner, no power numbers,
