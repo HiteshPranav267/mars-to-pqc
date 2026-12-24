@@ -5,6 +5,8 @@
 One error-correcting code, from the Mariner 9 spacecraft (1971) to HQC, a post-quantum key exchange: a Rust
 model, three hardware decoders in SystemVerilog, and web pages that show every step.
 
+**[Open the live pages](https://hiteshpranav267.github.io/mars-to-pqc/)**. Nothing to install.
+
 ## How to run
 
 You need [Rust](https://rustup.rs) and `rustup target add wasm32-unknown-unknown`.
