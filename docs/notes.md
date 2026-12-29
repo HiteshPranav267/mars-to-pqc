@@ -582,3 +582,45 @@ Raw reports and commands: [results/asic](results/asic/README.md).
    *When you need many words per second. Matching it takes 34 correlators, which is 3.4 times more area.*
 
 </details>
+
+## The page and the manual
+
+### 1. Asking for one dot
+
+The page lets you open any dot and see which bits the static flipped. It does not store 58,240 x 32 flips. It works them out again.
+
+The random numbers come from SplitMix64. Its state only ever grows by a fixed step, and the number you get is a scrambled copy of
+the state. So after n numbers the state is `start + n x step`, and we can jump there with one multiplication (`Random::skip`).
+
+**Example:** every coded dot uses 32 random numbers. Dot 1,000 starts at number 32,000, so its state is `seed + 32000 x step`.
+
+A test sends the whole photo in one go, then asks for every dot on its own, and compares them.
+
+### 2. Damage
+
+Scratch, Burn and Destroy raise the chance of a flip for the dots you touch (20, 35 and 50 in 100). The random numbers stay the
+same. A number that is below 0.10 is also below 0.20, so damage only adds flips and never moves the old ones.
+At 50 in 100 every received bit is a coin toss, and no code can help.
+
+### 3. A bug the manual found
+
+The slider on the chip page did nothing. Its handler stopped the race first, which redrew the page and put the slider back,
+and read the slider afterwards. The buttons worked, so it was easy to miss. The screenshot for the manual showed tick 0 where we had asked for 40.
+Now the value is read first, and `docs/manual/screenshots.py` stops if the clock does not move.
+
+### 4. How the manual is made
+
+`docs/manual/build.sh` runs three things: the Rust model sends the strips of Mars, a script uses the pages in a browser and
+takes the pictures, and Typst sets the book. No strip is edited by hand.
+
+<details><summary>Check yourself: the page</summary>
+
+1. Why can the page work out dot 30,000 without the 29,999 before it?
+   *The state of the generator grows by the same step each time, so n steps are one multiplication.*
+2. You burn a dot that was already wrong. Can the burn make it right again?
+   *Not by undoing a flip: more bits flip, none flip back. The decoder could still land on the right word by luck, for
+   example when the best score is a tie.*
+3. Why does the code not help a destroyed dot?
+   *Half of the bits are flipped at random, so what arrives has nothing to do with what was sent.*
+
+</details>

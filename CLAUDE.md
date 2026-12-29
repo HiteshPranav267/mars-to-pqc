@@ -44,6 +44,9 @@ All 7 stages done (2026-12-24).
 - Stage 7: all three RM(1,5) decoders laid out on SKY130 HD, DRC and LVS clean (docs/results/asic). Shortest clocks that
   met timing: 15.5, 15 and 9 ns (correlator, butterfly, parallel). Open: slow edges at the slow corner, no power numbers,
   RM(1,7) not laid out.
+- Page and manual (2026-12-29): `ui/index.html` is now a photo console with five small jobs, the old first page is `ui/bits.html`.
+  Manual: docs/Mars_to_PQC_Manual.pdf, built by docs/manual/build.sh. If a page changes, run `build.sh all` and look at the
+  numbered marks. `docs/manual/pictures/` and `ui/model.js` are generated and not in git.
 - Mariner 9 used RM(1,5) (JPL TR 32-1526 Vol. IV), but its pixels had 9 bits, not 6 (JPL TM 33-723).
 
 Conventions: m0 is the top bit of the message, position i is bit i of the word, ties go to the

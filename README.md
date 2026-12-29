@@ -1,11 +1,15 @@
 # mars-to-pqc
 
-![The same Mars photo sent through 10% noise, with and without the code](docs/photo.png)
+![The first page: a photo from Mars, without the code on the left of the yellow line and with it on the right](docs/manual/figures/console.png)
 
 One error-correcting code, from the Mariner 9 spacecraft (1971) to HQC, a post-quantum key exchange: a Rust
-model, three hardware decoders in SystemVerilog, and web pages that show every step.
+model, three hardware decoders in SystemVerilog, and pages where you receive a photo from Mars, damage it and repair it.
 
-**[Open the live pages](https://hiteshpranav267.github.io/mars-to-pqc/)**. Nothing to install.
+**[Receive the photo](https://hiteshpranav267.github.io/mars-to-pqc/)**. Nothing to install, also on a phone.
+
+<a href="docs/Mars_to_PQC_Manual.pdf"><img src="docs/manual/cover.png" width="360" alt="Cover of the manual: Mars, half received"></a>
+
+**[Read the manual](docs/Mars_to_PQC_Manual.pdf)** (PDF, 28 pages): how the code works, the pages step by step, the Rust, and what is proved.
 
 ## How to run
 
@@ -14,8 +18,16 @@ You need [Rust](https://rustup.rs) and `rustup target add wasm32-unknown-unknown
     cd model
     cargo run --bin build_ui    # build the model for the browser
 
-Then open `ui/index.html`. No server needed. The pages are the 8-bit code step by step, the Mariner 9 code, the photo
-demo (it takes your own picture too), the three hardware decoders clock by clock, and the code inside HQC.
+Then open `ui/index.html`. No server needed. Every result on the pages comes from the Rust model.
+
+| Page | What you do there |
+|---|---|
+| The photo | Receive it, switch the code on, rub damage into it, tap one dot to see its bits. Your own picture works too |
+| One dot | Flip any of the 32 bits and see when the decoder gives up |
+| Eight bits | Follow the small code by hand, one butterfly at a time |
+| A fair test | Bet on the code against a plain photo sent with the same energy |
+| On a chip | Race the three hardware decoders, clock by clock |
+| Quantum-safe keys | The code inside HQC, with its official test data |
 
 Tests:
 
@@ -33,6 +45,10 @@ In Linux or WSL, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-b
 With Docker, to repeat a layout (the first run downloads the SKY130 files):
 
     asic/run.sh layout rm_decoder_correlator 20     # design, clock in ns
+
+To make the manual again (needs [Typst](https://typst.app) and two free fonts, see the script):
+
+    bash docs/manual/build.sh all       # also takes the screenshots, with Python Playwright
 
 ## Results
 
