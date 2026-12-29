@@ -37,10 +37,10 @@ function build() {
 function draw() {
   [...$("message").children].forEach((b, k) => showMessageButton(b, bit(state.byte, 7 - k)));
   $("rate").value = state.rate;
-  $("rate-text").textContent = state.block === null ? state.rate + "%" : "set by the test data";
+  $("rate-text").textContent = state.block === null ? `${state.rate} of 100 bits flipped` : "fixed by the test data. Move the knob to set your own.";
   for (const r of document.querySelectorAll("[name=copies]")) r.checked = Number(r.value) === state.copies;
   $("source").textContent = state.block === null
-    ? `Your byte ${hex(state.byte)} with random noise.`
+    ? `Your byte ${hex(state.byte)} with random static.`
     : `Block ${state.block + 1} of ${OFFICIAL_BLOCKS} from the official HQC-1 test file. The byte sent was ${hex(state.byte)}.`;
   drawCopies();
   drawScores();
@@ -81,20 +81,19 @@ function drawScores() {
   });
   $("scores").innerHTML = out;
   const next = Math.max(...scores.filter((_, i) => i !== peak).map(Math.abs));
-  $("scores-text").textContent = `Largest score: ${signed(scores[peak])} at position ${peak}. Next largest size: ${next}.`;
+  $("scores-text").textContent = `Winner: pattern ${peak} with ${signed(scores[peak])}. The next one is ${next} from the middle line.`;
 
   const right = decoded === state.byte;
   let errors = 0;
   for (let c = 0; c < rm.ui17_copies(); c++) errors += rm.ui17_errors(c);
   const safe = (64 * rm.ui17_copies() - 1) >> 1;
   $("verdict").className = right && ties === 1 ? "" : "bad";
-  $("verdict-line").textContent = `Decoded ${hex(decoded)}, sent ${hex(state.byte)}: ` +
-    (ties > 1 ? (right ? "right, but only by luck" : "wrong guess") : right ? "correct" : "wrong, with no warning");
+  $("verdict-line").textContent = ties > 1 ? (right ? "Right, but only by luck" : "Lost: it guessed wrong")
+    : right ? `Found it: ${hex(decoded)}` : `Lost: it says ${hex(decoded)}, not ${hex(state.byte)}`;
   $("verdict-why").textContent =
     `${errors} of ${full} bits flipped (${Math.round(100 * errors / full)}%). Up to ${safe} errors are always fixed. ` +
     (errors <= safe ? "" : right ? "This is past the guarantee, but it still worked. "
-      : "This is past the guarantee. ") +
-    "In HQC a Reed-Solomon code cleans up the bytes that still come out wrong.";
+      : "This is past the guarantee. ");
 }
 
 loadModel(() => {

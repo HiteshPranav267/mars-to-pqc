@@ -3,71 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Mariner 9 code</title>
+<title>One dot in 32 bits</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23a23a1c'/%3E%3Cpath d='M0 10h16v2H0z' fill='%23efe7d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Pages">
-  <a href="index.html">Eight bits</a>
-  <a href="mariner.html" aria-current="page">Mariner 9 code</a>
-  <a href="photo.html">Photo</a>
-  <a href="hardware.html">Hardware</a>
-  <a href="hqc.html">HQC</a>
+  <a href="index.html">The photo</a>
+  <a href="mariner.html" aria-current="page">One dot</a>
+  <a href="bits.html">Eight bits</a>
+  <a href="photo.html">A fair test</a>
+  <a href="hardware.html">On a chip</a>
+  <a href="hqc.html">Quantum-safe keys</a>
+  <a class="book" href="https://github.com/HiteshPranav267/mars-to-pqc/blob/main/docs/Mars_to_PQC_Manual.pdf">Manual (PDF)</a>
 </nav>
 <header>
-  <h1>The Mariner 9 code</h1>
-  <p>RM(1,5) is the same idea with longer words: 6 message bits become 32. Any 7 of the 32 can flip
-  and the message still gets through. NASA used this code to get
-  Mariner 9's data back from Mars in 1971.</p>
+  <h1>How many hits can one dot take?</h1>
+  <p>Mariner 9's code turns 6 bits into 32. Press the bits below to flip them, as static would, and try to fool the receiver.</p>
   <noscript>This page needs JavaScript and WebAssembly.</noscript>
   <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
   <b>cargo run --bin build_ui</b>, then reload this page.</p>
 </header>
 
-<main id="sheet" hidden>
-  <section aria-labelledby="h-message">
-    <h2 id="h-message"><span>1</span> Choose 6 bits</h2>
-    <div class="pixel">
-      <div class="bits" id="message"></div>
-      <p><span id="swatch" aria-hidden="true"></span> <span id="level"></span></p>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-word">
-    <h2 id="h-word"><span>2</span> Damage the 32 bits it becomes</h2>
-    <p class="note">Press a bit to flip it. Circled bits are errors.</p>
+<main id="page" class="sheet" hidden>
+<section aria-labelledby="h-word">
+    <h2 id="h-word">Flip some bits</h2>
     <div id="word32"></div>
     <div class="actions">
-      <button type="button" data-noise="0">Remove noise</button>
-      <button type="button" data-noise="3">3 errors</button>
-      <button type="button" data-noise="7">7 errors</button>
-      <button type="button" data-noise="8">8 errors</button>
-      <button type="button" data-noise="12">12 errors</button>
-      <span id="error-count"></span>
+      <button type="button" data-noise="7">Flip 7 at random</button>
+      <button type="button" data-noise="8">Flip 8</button>
+      <button type="button" data-noise="12">Flip 12</button>
+      <button type="button" data-noise="0">Undo all</button>
+      <b id="error-count" role="status"></b>
     </div>
-  </section>
-
-  <section aria-labelledby="h-scores">
-    <h2 id="h-scores"><span>3</span> Look for the score that stands out</h2>
-    <p class="note">The transform now takes 5 stages of 16 butterflies and gives 32 scores. With no noise one
-    score is &plusmn;32 and the rest are 0. Each error moves every score by 2.</p>
-    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
-    <p id="scores-text"></p>
     <div id="verdict" aria-live="polite">
       <p id="verdict-line"></p>
       <p id="verdict-why"></p>
     </div>
+    <p class="note" id="tally"></p>
   </section>
 
-  <section aria-labelledby="h-patterns">
-    <h2 id="h-patterns"><span>4</span> The 32 patterns</h2>
-    <p class="note">Each row is the codeword for one value of m1 to m5, with m0 = 0. Dark is 1. Any two rows
-    differ in exactly 16 places. The marked row is the one you chose.</p>
-    <svg id="patterns" viewBox="0 0 330 322" role="img" aria-label="The 32 codewords with m0 = 0, one per row"></svg>
+  <section aria-labelledby="h-scores">
+    <h2 id="h-scores">What the receiver sees</h2>
+    <p>It gives every <button class="term" data-word="pattern">pattern</button> a
+      <button class="term" data-word="score">score</button>. The bar furthest from the middle line wins. Each flip moves
+      every bar by 2, so the winner shrinks while the others grow.</p>
+    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
+    <p id="scores-text"></p>
   </section>
+
+  <details id="more-message">
+    <summary>Choose what is sent</summary>
+    <p>These 6 bits are the message. As a dot in the photo they are a shade of grey.</p>
+    <div class="pixel">
+      <div class="bits" id="message"></div>
+      <p><span id="swatch" aria-hidden="true"></span> <span id="level"></span></p>
+    </div>
+  </details>
+
+  <details>
+    <summary>See all the patterns</summary>
+    <p>Each row is the pattern for one value of m1 to m5, with m0 = 0. Dark is 1. Turning m0 on swaps dark and light, which
+    makes 64 patterns in all. Any two of these rows differ in exactly 16 places. The marked row is the one you chose.</p>
+    <svg id="patterns" viewBox="0 0 330 322" role="img" aria-label="The 32 patterns with m0 = 0, one per row"></svg>
+  </details>
 </main>
 
-<footer>Every number here comes from the Rust model, compiled to WebAssembly. Educational only.
+<footer>Every number here comes from the Rust model, running in your browser. For learning only. The code is called RM(1,5).
   <a href="https://github.com/HiteshPranav267/mars-to-pqc">Code, tests and notes on GitHub</a>.</footer>
 <script src="model.js"></script>
 <script src="common.js"></script>

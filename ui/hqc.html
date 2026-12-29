@@ -3,66 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The code inside HQC</title>
+<title>Quantum-safe keys</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23a23a1c'/%3E%3Cpath d='M0 10h16v2H0z' fill='%23efe7d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Pages">
-  <a href="index.html">Eight bits</a>
-  <a href="mariner.html">Mariner 9 code</a>
-  <a href="photo.html">Photo</a>
-  <a href="hardware.html">Hardware</a>
-  <a href="hqc.html" aria-current="page">HQC</a>
+  <a href="index.html">The photo</a>
+  <a href="mariner.html">One dot</a>
+  <a href="bits.html">Eight bits</a>
+  <a href="photo.html">A fair test</a>
+  <a href="hardware.html">On a chip</a>
+  <a href="hqc.html" aria-current="page">Quantum-safe keys</a>
+  <a class="book" href="https://github.com/HiteshPranav267/mars-to-pqc/blob/main/docs/Mars_to_PQC_Manual.pdf">Manual (PDF)</a>
 </nav>
 <header>
-  <h1>The code inside HQC</h1>
-  <p>HQC is a key exchange meant to survive quantum computers. Its secret arrives buried in noise, and the
-  first thing that digs it out is the same decoder again, one size up: RM(1,7), 8 bits sent as 128.</p>
+  <h1>From Mars to quantum-safe keys</h1>
+  <p>HQC lets two computers agree on a secret key that should hold against quantum computers. Its secret arrives buried in static, and the same trick digs it out.</p>
   <noscript>This page needs JavaScript and WebAssembly.</noscript>
   <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
   <b>cargo run --bin build_ui</b>, then reload this page.</p>
 </header>
 
-<main id="sheet" hidden>
-  <section aria-labelledby="h-byte">
-    <h2 id="h-byte"><span>1</span> Choose what to send</h2>
-    <div class="bits eight" id="message"></div>
-    <p id="source" role="status"></p>
-    <label for="rate">Bits flipped on the way: <b id="rate-text"></b></label>
+<main id="page" class="sheet" hidden>
+<section aria-labelledby="h-byte">
+    <h2 id="h-byte">Bury a byte in static</h2>
+    <p>Eight bits are sent as 128, three or five times over. Turn the static up until the byte is lost.</p>
+    <p><label for="rate">Static: <b id="rate-text"></b></label></p>
     <input type="range" id="rate" min="0" max="50" step="1">
-    <fieldset>
-      <legend>Copies</legend>
-      <label><input type="radio" name="copies" value="1"> 1</label>
-      <label><input type="radio" name="copies" value="3"> 3 (HQC-1)</label>
-      <label><input type="radio" name="copies" value="5"> 5 (HQC-3 and HQC-5)</label>
+    <fieldset class="keys" aria-label="Copies">
+      <label><input type="radio" name="copies" value="1"><span>1 copy</span></label>
+      <label><input type="radio" name="copies" value="3"><span>3 copies (HQC-1)</span></label>
+      <label><input type="radio" name="copies" value="5"><span>5 copies (HQC-3, HQC-5)</span></label>
     </fieldset>
     <div class="actions">
-      <button type="button" id="new-noise">New random noise</button>
-      <button type="button" id="official">Next block of real HQC-1 test data</button>
+      <button type="button" id="official">Next piece of real test data</button>
+      <button type="button" id="new-noise">New random static</button>
     </div>
-  </section>
-
-  <section aria-labelledby="h-copies">
-    <h2 id="h-copies"><span>2</span> The copies that arrive</h2>
-    <p class="note">128 bits each. Dark is 1. Red marks the bits that flipped, which the decoder cannot see.</p>
-    <div id="copies"></div>
-  </section>
-
-  <section aria-labelledby="h-scores">
-    <h2 id="h-scores"><span>3</span> Add them up and look for the peak</h2>
-    <p class="note">The copies are added position by position before one 7-stage transform. Noise partly
-    cancels in the sum and the signal does not.</p>
-    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
-    <p id="scores-text"></p>
+    <p id="source" role="status"></p>
     <div id="verdict" aria-live="polite">
       <p id="verdict-line"></p>
       <p id="verdict-why"></p>
     </div>
   </section>
+
+  <section aria-labelledby="h-scores">
+    <h2 id="h-scores">Added together, one bar stands out</h2>
+    <p>The copies are added place by place, then every <button class="term" data-word="pattern">pattern</button> gets a
+      <button class="term" data-word="score">score</button>. Static partly cancels in the sum. The message does not.</p>
+    <svg id="scores" viewBox="0 0 660 250" role="img" aria-labelledby="scores-text"></svg>
+    <p id="scores-text"></p>
+  </section>
+
+  <details>
+    <summary>Look at the copies that arrived</summary>
+    <p>Dark is 1. A red mark under a bit means it flipped. The decoder cannot see the marks, and some copies are too damaged
+    to read alone.</p>
+    <div id="copies"></div>
+  </details>
+
+  <details>
+    <summary>Choose the byte</summary>
+    <div class="bits eight" id="message"></div>
+  </details>
+
+  <details>
+    <summary>What is missing here</summary>
+    <p>This is one layer of <button class="term" data-word="hqc">HQC</button>. The real thing puts a second code, Reed-Solomon,
+    around it to fix bytes that still come out wrong, and then the actual cryptography. Neither is built here. What is built
+    matches the official encoder and decoder values for all three sizes of HQC.</p>
+  </details>
 </main>
 
-<footer>Every number here comes from the Rust model, compiled to WebAssembly. The test data is from the
-  <a href="https://gitlab.com/pqc-hqc/hqc">official HQC repository</a>. This is one layer of HQC and not secure on its own.
+<footer>Every number here comes from the Rust model, running in your browser. For learning only. The test data is from the
+  <a href="https://gitlab.com/pqc-hqc/hqc">official HQC repository</a>. Not secure on its own. The code is called RM(1,7).
   <a href="https://github.com/HiteshPranav267/mars-to-pqc">Code, tests and notes on GitHub</a>.</footer>
 <script src="model.js"></script>
 <script src="common.js"></script>

@@ -3,29 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Three decoders in hardware</title>
+<title>On a chip</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23a23a1c'/%3E%3Cpath d='M0 10h16v2H0z' fill='%23efe7d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Pages">
-  <a href="index.html">Eight bits</a>
-  <a href="mariner.html">Mariner 9 code</a>
-  <a href="photo.html">Photo</a>
-  <a href="hardware.html" aria-current="page">Hardware</a>
-  <a href="hqc.html">HQC</a>
+  <a href="index.html">The photo</a>
+  <a href="mariner.html">One dot</a>
+  <a href="bits.html">Eight bits</a>
+  <a href="photo.html">A fair test</a>
+  <a href="hardware.html" aria-current="page">On a chip</a>
+  <a href="hqc.html">Quantum-safe keys</a>
+  <a class="book" href="https://github.com/HiteshPranav267/mars-to-pqc/blob/main/docs/Mars_to_PQC_Manual.pdf">Manual (PDF)</a>
 </nav>
 <header>
-  <h1>Three decoders in hardware</h1>
-  <p>Three circuits that decode the Mariner 9 code and always give the same answer. One is fast, two are meant to be
-  small. Step through the clock and see what each one is doing.</p>
+  <h1>Three chips race to decode one dot</h1>
+  <p>All three circuits give the same answer. One is huge and quick, two are meant to be small. Which small one wins?</p>
   <noscript>This page needs JavaScript and WebAssembly.</noscript>
   <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
   <b>cargo run --bin build_ui</b>, then reload this page.</p>
 </header>
 
-<main id="sheet" hidden>
-  <section aria-labelledby="h-word">
-    <h2 id="h-word"><span>1</span> Choose the word they all receive</h2>
+<main id="page" class="sheet" hidden>
+<section aria-labelledby="h-race">
+    <h2 id="h-race">The race</h2>
+    <div class="actions">
+      <button type="button" class="go" id="play">Start the race</button>
+      <button type="button" id="back">Back</button>
+      <button type="button" id="next">One tick</button>
+      <button type="button" id="restart">Start over</button>
+    </div>
+    <p><label for="clock"><button class="term" data-word="clock">Clock</button> tick <b id="clock-text"></b></label></p>
+    <input type="range" id="clock" min="0" max="113" step="1">
+    <div class="lanes">
+      <div class="lane"><p><b>Parallel</b> <span id="parallel-state" role="status"></span></p><div class="track"><i id="parallel-bar"></i></div></div>
+      <div class="lane"><p><b>Correlator</b> <span id="correlator-state" role="status"></span></p><div class="track"><i id="correlator-bar"></i></div></div>
+      <div class="lane"><p><b>One butterfly</b> <span id="butterfly-state" role="status"></span></p><div class="track"><i id="butterfly-bar"></i></div></div>
+    </div>
+    <p id="race-text" role="status"></p>
+  </section>
+
+  <details>
+    <summary>Look inside Parallel</summary>
+    <p>Every step has its own hardware. A word moves one box to the right with each tick, so a new one can enter with
+    every tick. Shaded boxes hold words that came in after yours.</p>
+    <ol id="pipeline"></ol>
+  </details>
+  <details>
+    <summary>Look inside Correlator</summary>
+    <p>No transform at all. It compares the word with one <button class="term" data-word="pattern">pattern</button> per tick and
+    remembers the best.</p>
+    <svg id="compare" viewBox="0 0 640 40" role="img" aria-labelledby="compare-text"></svg>
+    <p id="compare-text"></p>
+  </details>
+  <details>
+    <summary>Look inside One butterfly</summary>
+    <p>32 stored numbers and a single <button class="term" data-word="butterfly">butterfly</button> that visits them in pairs,
+    80 times. Then it looks through all 32 for the largest.</p>
+    <div id="registers"></div>
+    <p id="butterfly-text"></p>
+  </details>
+  <details>
+    <summary>Change the word they receive</summary>
     <div class="bits" id="message"></div>
     <div class="actions">
       <button type="button" data-noise="0">No errors</button>
@@ -34,42 +75,12 @@
       <button type="button" data-noise="9">9 errors</button>
       <span id="error-count" role="status"></span>
     </div>
-  </section>
-
-  <section aria-labelledby="h-race">
-    <h2 id="h-race"><span>2</span> Run the clock</h2>
-    <div class="clock">
-      <label for="clock">Clock <b id="clock-text"></b></label>
-      <input type="range" id="clock" min="0" max="113" step="1">
-      <div class="actions">
-        <button type="button" id="restart">Start over</button>
-        <button type="button" id="back">Back</button>
-        <button type="button" id="next">Next</button>
-        <button type="button" id="play">Play</button>
-      </div>
-    </div>
-
-    <h3>Parallel <span id="parallel-state"></span></h3>
-    <p class="note">Every stage has its own hardware. A word moves one box to the right each clock, so a new one
-    can enter every clock. Shaded boxes hold words that came in after yours.</p>
-    <ol id="pipeline"></ol>
-
-    <h3>Correlator <span id="correlator-state"></span></h3>
-    <p class="note">No transform. It compares the word with one pattern per clock and remembers the best.</p>
-    <svg id="compare" viewBox="0 0 640 40" role="img" aria-labelledby="compare-text"></svg>
-    <p id="compare-text"></p>
-
-    <h3>One butterfly <span id="butterfly-state"></span></h3>
-    <p class="note">32 registers and a single butterfly that visits them in pairs, 80 times. Then it looks through
-    all 32 for the peak.</p>
-    <div id="registers"></div>
-    <p id="butterfly-text"></p>
-  </section>
+  </details>
 
   <section aria-labelledby="h-cost" id="cost">
-    <h2 id="h-cost"><span>3</span> What each one costs</h2>
-    <p>All three went through the same steps, from SystemVerilog to a finished layout for SkyWater's 130 nm process, with a
-    20 ns clock. The pictures are to the same scale.</p>
+    <h2 id="h-cost">What each one costs</h2>
+    <p>These are the finished layouts, drawn to one scale. All three went from SystemVerilog to a layout for SkyWater's
+    130 nm process, with a 20 ns clock.</p>
     <div class="dies">
       <figure style="--side: 34.9%"><img src="../docs/results/asic/rm_decoder_correlator-layout-20/layout.png" alt="Layout of the correlator decoder"><figcaption>Correlator<br>114 µm wide</figcaption></figure>
       <figure style="--side: 66.8%"><img src="../docs/results/asic/rm_decoder_butterfly-layout-20/layout.png" alt="Layout of the one butterfly decoder"><figcaption>One butterfly<br>218 µm wide</figcaption></figure>
@@ -83,27 +94,29 @@
       <tr><th scope="row">Shortest clock that passed</th><td>15.5 ns</td><td>15 ns</td><td>9 ns</td></tr>
       <tr><th scope="row">Million words per second</th><td>1.9</td><td>0.6</td><td>111.1</td></tr>
     </table>
-    <p>The parallel decoder is ten times bigger than the correlator but takes 34 times as many words per clock, so it does
-    more work for its size. The one-butterfly decoder loses to the correlator on both size and speed.</p>
+    <p>The parallel decoder is ten times bigger than the correlator but takes 34 times as many words per tick, so it does
+    more work for its size. The one-butterfly decoder, which you would build after reading about
+    the fast transform, loses to the correlator on both size
+    and speed.</p>
     <p class="note">Numbers after layout with LibreLane and SKY130 HD, one copy of the code. A clock passes if timing is met
-    at every corner, including the slow one (100 °C, 1.60 V). The parallel limit also depends on when we assume the inputs
-    change. Nothing was manufactured. Reports are in docs/results/asic.</p>
+    at every <button class="term" data-word="corner">corner</button>, including the slow one (100 °C, 1.60 V). The parallel limit
+    also depends on when we assume the inputs change. Nothing was manufactured. Reports are in docs/results/asic.</p>
   </section>
 
-  <section aria-labelledby="h-proof">
-    <h2 id="h-proof"><span>4</span> What is proved</h2>
-    <p>For the small RM(1,3) circuit from the first page, a solver proved this: <b>encode any message, flip at most
-    one bit, decode, and the message comes back</b>. It covers every case at once and does not run them one by one.</p>
+  <details>
+    <summary>What is proved</summary>
+    <p>For the small eight-bit circuit, a solver <button class="term" data-word="proof">proved</button> this: <b>encode any
+    message, flip at most one bit, decode, and the message comes back</b>. It covers every case at once.</p>
     <p>The same check with two flips fails, as it should. The solver answered with an example: send 0100, flip
     positions 0 and 1, and the decoder says 1000.
-    <a href="index.html#m=0100&amp;e=11000000&amp;s=12">See that case step by step</a>.</p>
+    <a href="bits.html#m=0100&amp;e=11000000&amp;s=12">See that case step by step</a>.</p>
     <p class="note">The proof is about the SystemVerilog in rtl/rm_encoder.sv and rtl/rm13_decoder.sv, checked with
     SymbiYosys. It says nothing about the Rust model or the three larger decoders above. Those are tested.</p>
-  </section>
+  </details>
 </main>
 
-<footer>Sections 1 and 2 run the Rust model, compiled to WebAssembly. A testbench checks that the registers shown
-  match the SystemVerilog, clock by clock. Educational only.
+<footer>The race runs the Rust model in your browser. A testbench checks that the numbers shown inside the two small circuits
+  match the SystemVerilog, tick by tick. For learning only.
   <a href="https://github.com/HiteshPranav267/mars-to-pqc">Code, tests and notes on GitHub</a>.</footer>
 <script src="model.js"></script>
 <script src="common.js"></script>

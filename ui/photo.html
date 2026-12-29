@@ -3,67 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A photo through noise</title>
+<title>A fair test</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23a23a1c'/%3E%3Cpath d='M0 10h16v2H0z' fill='%23efe7d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Pages">
-  <a href="index.html">Eight bits</a>
-  <a href="mariner.html">Mariner 9 code</a>
-  <a href="photo.html" aria-current="page">Photo</a>
-  <a href="hardware.html">Hardware</a>
-  <a href="hqc.html">HQC</a>
+  <a href="index.html">The photo</a>
+  <a href="mariner.html">One dot</a>
+  <a href="bits.html">Eight bits</a>
+  <a href="photo.html" aria-current="page">A fair test</a>
+  <a href="hardware.html">On a chip</a>
+  <a href="hqc.html">Quantum-safe keys</a>
+  <a class="book" href="https://github.com/HiteshPranav267/mars-to-pqc/blob/main/docs/Mars_to_PQC_Manual.pdf">Manual (PDF)</a>
 </nav>
 <header>
-  <h1>A photo through noise</h1>
-  <p>The same picture sent four ways through a channel that flips bits at random. Pull the slider and
-  see which one survives.</p>
+  <h1>Does the code win if the fight is fair?</h1>
+  <p>The code sends 32 bits for every 6, so it uses 5.3 times the energy. What if the plain photo got that much too?</p>
   <noscript>This page needs JavaScript and WebAssembly.</noscript>
   <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
   <b>cargo run --bin build_ui</b>, then reload this page.</p>
 </header>
 
-<main id="sheet" hidden>
-  <section aria-labelledby="h-channel">
-    <h2 id="h-channel"><span>1</span> Set the noise</h2>
-    <label for="rate">Bits flipped on the way: <b id="rate-text"></b></label>
+<main id="page" class="sheet" hidden>
+<section aria-labelledby="h-bet">
+    <h2 id="h-bet">Place your bet</h2>
+    <p>Two photos, the same total <button class="term" data-word="energy">energy</button>. One spends it on many weak bits with a
+      code, the other on a few strong bits without one. Which photo has fewer wrong dots?</p>
+    <div class="actions" id="bets">
+      <button type="button" class="go" data-bet="coded">The code</button>
+      <button type="button" class="go" data-bet="equal">The strong bits</button>
+      <button type="button" class="quiet" data-bet="">Just show me</button>
+    </div>
+  </section>
+
+  <section id="result" aria-labelledby="h-result" hidden>
+    <h2 id="h-result"></h2>
+    <p id="fair-text" role="status"></p>
+    <div class="photos">
+      <figure><canvas id="reed-muller"></canvas><figcaption><b>With the code</b><br>32 bits for each dot<br><span></span></figcaption></figure>
+      <figure><canvas id="equal"></canvas><figcaption><b>Strong bits, no code</b><br>6 bits for each dot, same energy<br><span></span></figcaption></figure>
+    </div>
+    <p><label for="rate">Static: <b id="rate-text"></b> of the coded bits arrive flipped</label></p>
     <input type="range" id="rate" min="0" max="30" step="0.5">
-    <div class="actions">
-      <button type="button" id="new-noise">New random noise</button>
-      <label class="file">Use your own picture <input type="file" id="file" accept="image/*"></label>
-      <button type="button" id="built-in" hidden>Back to Mars</button>
-      <span id="file-note" role="status"></span>
-    </div>
+    <div class="actions"><button type="button" id="new-noise">New static</button></div>
   </section>
 
-  <section aria-labelledby="h-result">
-    <h2 id="h-result"><span>2</span> Same noise, with and without the code</h2>
-    <div class="photos two">
-      <figure><canvas id="plain"></canvas><figcaption><b>No code</b>, 6 bits per pixel<br><span></span></figcaption></figure>
-      <figure><canvas id="reed-muller"></canvas><figcaption><b>RM(1,5)</b>, 32 bits per pixel<br><span></span></figcaption></figure>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-fair">
-    <h2 id="h-fair"><span>3</span> Is that a fair fight?</h2>
-    <p class="note">Not quite. The code sends 32 bits for every 6, so it takes 5.3 times as long and uses 5.3
-    times the energy. Here are two ways to spend about the same without it.</p>
+  <details id="more-ways" hidden>
+    <summary>Three more ways to send it</summary>
     <div class="photos three">
-      <figure><canvas id="equal"></canvas><figcaption><b>No code, same energy</b><br><span></span></figcaption></figure>
-      <figure><canvas id="repeat"></canvas><figcaption><b>Send 5 copies, take a vote</b>, 30 bits per pixel<br><span></span></figcaption></figure>
+      <figure><canvas id="plain"></canvas><figcaption><b>No code, no extra energy</b><br>6 bits for each dot<br><span></span></figcaption></figure>
+      <figure><canvas id="repeat"></canvas><figcaption><b>Send 5 copies, take a vote</b><br>30 bits for each dot<br><span></span></figcaption></figure>
       <figure><canvas id="original"></canvas><figcaption><b>What was sent</b><br><span></span></figcaption></figure>
     </div>
-    <p id="fair-text"></p>
-    <p class="note">"Same energy" puts all of it into the 6 plain bits, so each one is stronger and flips less
-    often. This assumes Gaussian noise and a receiver that settles each bit as 0 or 1 first.</p>
-  </section>
-  <p class="note credit">Photo: channels on Mars seen by Mariner 9,
-    <a href="https://images.nasa.gov/details/PIA15090">PIA15090</a>, NASA/JPL-Caltech. Cropped, shrunk and
-    cut to 64 grey levels. Your own picture stays on this computer.</p>
-  <p class="note credit">The real pixels had 9 bits, not 6. One codeword per pixel is a simplification for this page.</p>
+  </details>
+
+  <details id="more-own" hidden>
+    <summary>Try your own photo</summary>
+    <div class="actions">
+      <label class="button file">Choose a photo <input type="file" id="file" accept="image/*"></label>
+      <button type="button" id="built-in" hidden>Back to Mars</button>
+    </div>
+    <p id="file-note" role="status">It never leaves this computer.</p>
+  </details>
+
+  <details id="more-how" hidden>
+    <summary>How "same energy" is worked out</summary>
+    <p>A bit is a radio pulse. With 32/6 = 5.3 times the energy, a pulse is 2.3 times taller, and static flips it less often.
+    This assumes Gaussian noise, and a receiver that settles each bit as 0 or 1 before decoding. A receiver that also keeps
+    how strong each pulse was would do better with the code. This model does not include that.</p>
+  </details>
 </main>
 
-<footer>Every number here comes from the Rust model, compiled to WebAssembly. Educational only.
+<footer>Photo: channels on Mars seen by Mariner 9, <a href="https://images.nasa.gov/details/PIA15090">PIA15090</a>, NASA/JPL-Caltech.
+  Cropped, shrunk and cut to 64 greys. The real dots had 9 bits, not 6. Every number here comes from the Rust model, running in your browser. For learning only.
   <a href="https://github.com/HiteshPranav267/mars-to-pqc">Code, tests and notes on GitHub</a>.</footer>
 <script src="model.js"></script>
 <script src="common.js"></script>

@@ -13,20 +13,16 @@ const state = { message: 0b101101, error: 0, clock: 0, timer: null };
 const received = () => (rm.ui15_encode(state.message) ^ state.error) >>> 0;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
-function setNoise(count) {
-  state.error = randomPositions(count, 32).reduce((e, i) => (e | (1 << i)) >>> 0, 0);
-}
-
 function stop() {
   clearInterval(state.timer);
   state.timer = null;
-  $("play").textContent = "Play";
+  draw();
 }
 
 function goTo(clock) {
   state.clock = clamp(clock, 0, LAST);
   if (state.clock === LAST) stop();
-  draw();
+  else draw();
 }
 
 function build() {
@@ -34,7 +30,7 @@ function build() {
     $("message").append(messageButton(k, () => { state.message ^= 32 >> k; draw(); }));
   }
   for (const b of document.querySelectorAll("[data-noise]")) {
-    b.onclick = () => { setNoise(Number(b.dataset.noise)); draw(); };
+    b.onclick = () => { state.error = randomErrors(Number(b.dataset.noise), 32); draw(); };
   }
   $("pipeline").innerHTML = STAGES.map((s) => `<li>${s}</li>`).join("");
   $("registers").innerHTML = Array.from({ length: 32 }, (_, i) =>
@@ -47,27 +43,36 @@ function build() {
     if (state.timer) return stop();
     if (state.clock === LAST) goTo(0);
     $("play").textContent = "Pause";
-    state.timer = setInterval(() => goTo(state.clock + 1), 150);
+    state.timer = setInterval(() => goTo(state.clock + 1), 110);
   };
 }
 
-// "done on clock 12, says 101101" or "busy"
-function drawState(name) {
+function drawLane(name) {
   const done = state.clock >= DONE[name];
-  $(name + "-state").textContent = state.clock === 0 ? "waiting"
-    : done ? `done on clock ${DONE[name]}, says ${binary(rm.ui15_decode(received()), 6)}` : "busy";
-  $(name + "-state").className = done ? "done" : "";
+  $(name + "-state").textContent = state.clock === 0 ? "at the start"
+    : done ? `done at tick ${DONE[name]}, says ${binary(rm.ui15_decode(received()), 6)}` : "working";
+  $(name + "-bar").style.width = 100 * Math.min(1, state.clock / DONE[name]) + "%";
+  $(name + "-bar").className = done ? "done" : "";
+}
+
+function raceText(t) {
+  if (t < DONE.parallel) return "";
+  if (t < DONE.correlator) return "Parallel is done first. It has separate hardware for every step.";
+  if (t < DONE.butterfly) return "Correlator is second, although it does more sums. It compares 32 bits at once.";
+  return "All three agree. One butterfly does the fewest sums per tick and comes in last, and it is not the smallest either.";
 }
 
 function draw() {
   const word = received(), t = state.clock;
   [...$("message").children].forEach((b, k) => showMessageButton(b, bit(state.message, 5 - k)));
-  $("error-count").textContent = plural(rm.ui15_distance(word, rm.ui15_encode(state.message)), "error");
+  $("error-count").textContent = plural(rm.ui15_distance(word, rm.ui15_encode(state.message)), "flipped bit");
+  if (!state.timer) $("play").textContent = t === 0 ? "Start the race" : t === LAST ? "Race again" : "Go on";
   $("clock").value = t;
   $("clock-text").textContent = `${t} of ${LAST}`;
   $("back").disabled = $("restart").disabled = t === 0;
   $("next").disabled = t === LAST;
-  for (const name in DONE) drawState(name);
+  for (const name in DONE) drawLane(name);
+  $("race-text").textContent = raceText(t);
 
   // Box n holds our word after clock n + 1. Words that entered later follow behind it.
   [...$("pipeline").children].forEach((li, n) => {
@@ -122,6 +127,6 @@ function drawButterfly(word, t) {
 
 loadModel(() => {
   build();
-  setNoise(7);
+  state.error = randomErrors(7, 32);
   draw();
 });

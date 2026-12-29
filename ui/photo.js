@@ -1,10 +1,9 @@
-// The photo page. The channel and the codes are in model/src/photo.rs.
+// The fair test. The channel and the codes are in model/src/photo.rs.
 "use strict";
 
 const PLAIN = 0, REPEAT5 = 1, REED_MULLER = 2;
-const MAX_WIDTH = 320; // bigger pictures are shrunk to this
 // #rate=10&seed=1971
-const state = { rate: 10, seed: 1971, width: 0 };
+const state = { rate: 10, seed: 1971, width: 0, bet: null };
 
 function readAddress() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -12,17 +11,9 @@ function readAddress() {
   if (/^\d{1,9}$/.test(p.get("seed"))) state.seed = Number(p.get("seed"));
 }
 
-// Copies grey levels 0-63 from WebAssembly memory onto a canvas.
 function paint(canvas, address) {
-  const count = rm.ui_photo_pixels();
-  const grey = new Uint8Array(rm.memory.buffer, address, count);
-  canvas.width = state.width;
-  canvas.height = count / state.width;
-  const image = new ImageData(canvas.width, canvas.height);
-  for (let i = 0; i < count; i++) {
-    image.data.fill(grey[i] * 255 / 63, i * 4, i * 4 + 3);
-    image.data[i * 4 + 3] = 255;
-  }
+  const image = greyImage(address, state.width);
+  Object.assign(canvas, { width: image.width, height: image.height });
   canvas.getContext("2d").putImageData(image, 0, 0);
 }
 
@@ -32,9 +23,9 @@ function show(id, scheme, rate, note) {
   const wrong = rm.ui_photo_send(scheme, rate, state.seed);
   paint($(id), rm.ui_photo_received());
   $(id).parentElement.querySelector("figcaption span").textContent =
-    `${wrong.toLocaleString("en")} wrong pixels (${percent(wrong)})${note || ""}`;
+    `${wrong.toLocaleString("en")} wrong dots (${percent(wrong)})${note || ""}`;
   $(id).setAttribute("role", "img");
-  $(id).setAttribute("aria-label", `Received picture with ${percent(wrong)} of pixels wrong`);
+  $(id).setAttribute("aria-label", `Received picture with ${percent(wrong)} of dots wrong`);
   return wrong;
 }
 
@@ -45,55 +36,61 @@ function draw() {
   $("rate-text").textContent = state.rate + "%";
   show("plain", PLAIN, rate);
   const coded = show("reed-muller", REED_MULLER, rate);
-  const strong = show("equal", PLAIN, equal, `. ${(equal * 100).toFixed(3)}% of its bits flip`);
+  const strong = show("equal", PLAIN, equal, `. Only ${(equal * 100).toFixed(3)}% of its bits flip`);
   show("repeat", REPEAT5, rate);
   paint($("original"), rm.ui_photo_original());
   $("original").parentElement.querySelector("figcaption span").textContent =
-    `${rm.ui_photo_pixels().toLocaleString("en")} pixels, 64 grey levels`;
-  $("fair-text").textContent = coded < strong
-    ? `At this noise level the code still wins: ${percent(coded)} wrong pixels against ${percent(strong)} for the same energy. The gap is much smaller than in part 2.`
-    : coded === strong
-      ? "At this noise level both spend the same energy and do equally well."
-      : `At this noise level the code loses: ${percent(coded)} wrong pixels against ${percent(strong)} for the same energy.`;
+    `${rm.ui_photo_pixels().toLocaleString("en")} dots, 64 greys`;
+  const winner = coded < strong ? "coded" : coded > strong ? "equal" : "";
+  $("reed-muller").parentElement.className = winner === "coded" ? "winner" : "";
+  $("equal").parentElement.className = winner === "equal" ? "winner" : "";
+  $("h-result").textContent = (state.bet && winner ? (state.bet === winner ? "You were right. " : "Not this time. ") : "") +
+    { coded: "The code wins", equal: "The strong bits win", "": "A draw" }[winner];
+  $("fair-text").textContent = winner === "" ? "At this level of static both do equally well."
+    : `${percent(Math.min(coded, strong))} wrong dots against ${percent(Math.max(coded, strong))}. ` +
+      (winner === "coded" && coded > 0.2 * rm.ui_photo_pixels() ? "Still ahead, but neither photo is much use now."
+        : winner === "coded" ? "A smaller win than on the first page, but a fair one. Now move the static and see if it lasts."
+        : "Spread too thin, the weak coded bits flip more often than the code can repair.");
 }
 
-async function loadOwn(file) {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_WIDTH / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#fff"; // transparent areas become white
-    context.fillRect(0, 0, w, h);
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, w, h);
-    const rgba = context.getImageData(0, 0, w, h).data;
-    const address = rm.ui_photo_rgba(w * h); // may grow the memory, so call it before making a view
-    new Uint8Array(rm.memory.buffer, address, rgba.length).set(rgba);
-    rm.ui_photo_use_rgba();
-    state.width = w;
-    $("file-note").textContent = `Using your picture at ${w} \u00d7 ${h}.`;
-    $("built-in").hidden = false;
-    draw();
-  } catch {
-    $("file-note").textContent = "That file could not be read as a picture. Try a JPEG or PNG.";
-  }
+function reveal(bet) {
+  state.bet = bet;
+  for (const id of ["result", "more-ways", "more-own", "more-how"]) $(id).hidden = false;
+  for (const b of $("bets").children) b.hidden = true;
+  $("bets").textContent = bet === "coded" ? "Your bet: the code." : bet === "equal" ? "Your bet: the strong bits." : "No bet placed.";
+  draw();
 }
 
 loadModel(() => {
   readAddress();
   state.width = rm.ui_photo_built_in();
-  $("rate").oninput = (e) => { state.rate = Number(e.target.value); draw(); };
+  for (const b of document.querySelectorAll("[data-bet]")) b.onclick = () => reveal(b.dataset.bet);
+  let waiting = false;
+  $("rate").oninput = (e) => {
+    state.rate = Number(e.target.value);
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; draw(); });
+  };
   $("new-noise").onclick = () => { state.seed = Math.floor(Math.random() * 1e9); draw(); };
-  $("file").onchange = (e) => { if (e.target.files[0]) loadOwn(e.target.files[0]); };
+  $("file").onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    try {
+      state.width = await useOwnPicture(e.target.files[0]);
+      $("file-note").textContent = `Using your photo at ${state.width} \u00d7 ${rm.ui_photo_pixels() / state.width} dots. It never leaves this computer.`;
+      $("built-in").hidden = false;
+      draw();
+    } catch {
+      $("file-note").textContent = "That file could not be read as a picture. Try a JPEG or PNG.";
+    }
+    e.target.value = "";
+  };
   $("built-in").onclick = () => {
     state.width = rm.ui_photo_built_in();
-    $("file").value = "";
-    $("file-note").textContent = "";
+    $("file-note").textContent = "It never leaves this computer.";
     $("built-in").hidden = true;
     draw();
   };
-  draw();
+  if (location.hash) reveal(""); // a link with #rate= goes straight to the result
   addEventListener("hashchange", () => { readAddress(); draw(); });
 });

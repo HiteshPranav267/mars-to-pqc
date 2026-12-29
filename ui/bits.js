@@ -1,4 +1,4 @@
-// The RM(1,3) worksheet. All coding maths is in model/src/lib.rs; this file asks the
+// The eight-bit page, RM(1,3). All coding maths is in model/src/lib.rs; this file asks the
 // Rust model (rm.ui_...) for every number it shows.
 "use strict";
 
@@ -20,19 +20,14 @@ function readAddress() {
 // ---- Built once -----------------------------------------------------------
 
 function build() {
+  bitButtons($("received8"), 8, (i) => { state.error ^= 1 << i; draw(); });
   for (let k = 0; k < 4; k++) {
     $("message").append(messageButton(k, () => { state.message ^= 8 >> k; draw(); }));
   }
 
   for (let i = 0; i < 8; i++) {
-    for (const row of ["position", "binary", "parity", "sent", "received"]) {
-      $("row-" + row).insertCell();
-    }
-    const b = document.createElement("button");
-    b.type = "button";
-    b.onclick = () => { state.error ^= 1 << i; draw(); };
+    for (const row of ["position", "binary", "parity", "sent"]) $("row-" + row).insertCell();
     $("row-position").cells[i + 1].textContent = i;
-    $("row-received").cells[i + 1].append(b);
 
     const tr = $("entries").tBodies[0].insertRow();
     for (let c = 0; c < 5; c++) tr.insertCell();
@@ -41,7 +36,7 @@ function build() {
 
   for (const b of document.querySelectorAll("[data-noise]")) {
     b.onclick = () => {
-      state.error = randomPositions(Number(b.dataset.noise), 8).reduce((e, i) => e | (1 << i), 0);
+      state.error = randomErrors(Number(b.dataset.noise), 8);
       draw();
     };
   }
@@ -65,7 +60,7 @@ function draw() {
   const done = state.step === LAST;
   $("not-ready").hidden = done;
   $("decision").hidden = !done;
-  if (done) drawDecision(sent, received);
+  drawDecision(sent, received);
 }
 
 function drawMessage() {
@@ -80,14 +75,9 @@ function drawWord(sent, received) {
       .map((b) => (bit(rest, b) ? `<u>${bit(i, b)}</u>` : bit(i, b))).join("");
     $("row-parity").cells[i + 1].textContent = rm.ui_parity(i & rest);
     $("row-sent").cells[i + 1].textContent = bit(sent, i);
-    const b = $("row-received").cells[i + 1].firstChild;
-    const flipped = bit(state.error, i) === 1;
-    b.textContent = bit(received, i);
-    b.className = flipped ? "flipped" : "";
-    b.setAttribute("aria-pressed", flipped);
-    b.setAttribute("aria-label", `position ${i}, received ${bit(received, i)}${flipped ? ", flipped" : ""}`);
   }
-  $("error-count").textContent = plural(rm.ui_distance(sent, received), "error");
+  showBits($("received8"), received, state.error);
+  $("error-count").textContent = `${rm.ui_distance(sent, received)} of 8 flipped`;
 }
 
 // Which butterfly fills in this number, counting from 1.
@@ -181,19 +171,20 @@ function drawDecision(sent, received) {
   const right = decoded === state.message, tie = tiedMessages.length > 1;
   const value = rm.ui_value(received, 3, peak);
   $("verdict").className = right && !tie ? "" : "bad";
-  $("verdict-line").textContent =
-    `Decoded ${bits4(decoded)}, sent ${bits4(state.message)}: ` +
-    (tie ? (right ? "right, but only by luck" : "wrong guess") : right ? "correct" : "wrong, with no warning");
+  $("verdict-line").textContent = tie ? (right ? "Right, but only by luck" : "It guessed wrong")
+    : !right ? "Wrong, and it does not know" : errors === 0 ? "Nothing to repair" : "Found and repaired";
 
-  let why = `Entry ${peak} gives m1 m2 m3 = ${peak.toString(2).padStart(3, "0")}. ` +
-    `Its value ${signed(value)} is ${value < 0 ? "negative, so m0 = 1" : "positive, so m0 = 0"}. `;
+  let why = `Sent ${bits4(state.message)}, decoded ${bits4(decoded)}. `;
   if (tie) {
-    why += `But ${tiedMessages.length} entries tie: messages ${tiedMessages.join(", ")} all fit equally well. ` +
-      "The rule is to take the smallest entry number, the same rule HQC uses. The decoder cannot know if that is right.";
+    why += `Two flips are one too many: messages ${tiedMessages.join(", ")} all fit equally well. ` +
+      "The rule is to take the first, the same rule HQC uses. The decoder cannot know if that is right.";
   } else if (right && errors > 0) {
-    why += "No other codeword is this close to what arrived, so the error is fixed.";
-  } else if (!right) {
-    why += `With ${errors} errors the word landed nearer to a different codeword. The winner is clear, but it is not what was sent.`;
+    const flip = Math.log2(rm.ui_encode(decoded) ^ received);
+    why += `The best fit is entry ${peak} with a score of ${signed(value)}. It differs from what arrived in one place, position ${flip}, so that bit was flipped.`;
+  } else if (right) {
+    why += "Every place agrees with one pattern. Press a bit to spoil it.";
+  } else {
+    why += `With ${errors} flips the word landed nearer to a different pattern. There is a clear winner, but it is not what was sent.`;
   }
   $("verdict-why").textContent = why;
 }
@@ -203,6 +194,8 @@ function drawDecision(sent, received) {
 loadModel(() => {
   readAddress();
   build();
+  // A link to one step (#s=5) opens the explanations, so the step is on screen.
+  if (/(^|[#&])s=/.test(location.hash)) $("more-transform").open = $("more-entries").open = true;
   draw();
   addEventListener("hashchange", () => { readAddress(); draw(); });
 });

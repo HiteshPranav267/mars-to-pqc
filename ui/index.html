@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars to PQC: receive a photo from Mars</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23a23a1c'/%3E%3Cpath d='M0 10h16v2H0z' fill='%23efe7d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="index.html" aria-current="page">The photo</a>
+  <a href="mariner.html">One dot</a>
+  <a href="bits.html">Eight bits</a>
+  <a href="photo.html">A fair test</a>
+  <a href="hardware.html">On a chip</a>
+  <a href="hqc.html">Quantum-safe keys</a>
+  <a class="book" href="https://github.com/HiteshPranav267/mars-to-pqc/blob/main/docs/Mars_to_PQC_Manual.pdf">Manual (PDF)</a>
+</nav>
+<header>
+  <h1>A photo is coming in from Mars</h1>
+  <p>Static will damage it on the way. Receive it, then repair it without asking for it again.</p>
+  <noscript>This page needs JavaScript and WebAssembly.</noscript>
+  <p id="load-error" hidden>The model has not been built yet. In the <b>model</b> folder run
+  <b>cargo run --bin build_ui</b>, then reload this page.</p>
+</header>
+
+<main id="page" hidden>
+  <div class="console alone" id="console">
+    <div>
+      <figure class="monitor">
+        <div class="screen">
+          <canvas id="photo" tabindex="0" role="application"></canvas>
+          <div id="mark" hidden></div>
+          <div id="divider" role="slider" tabindex="0" aria-label="Dividing line between the two halves" aria-valuemin="0" aria-valuemax="100" hidden></div>
+          <div class="sides" id="sides" hidden><span>no code</span><span>with the code</span></div>
+          <button type="button" class="go" id="receive">Receive the photo</button>
+        </div>
+      </figure>
+      <div id="printout" class="paper" role="status" hidden>
+        <p id="headline"></p>
+        <p id="reason"></p>
+      </div>
+    </div>
+
+    <div class="panel" id="panel" hidden>
+      <section id="guide" class="paper" aria-labelledby="guide-title">
+        <p class="count" id="guide-count"></p>
+        <h2 id="guide-title"></h2>
+        <p id="guide-text"></p>
+        <p id="guide-done" role="status" hidden></p>
+        <div class="actions">
+          <button type="button" class="go" id="guide-next" hidden>Next</button>
+          <button type="button" class="quiet" id="guide-skip">Skip the guide</button>
+        </div>
+      </section>
+
+      <div class="control" id="control-repair" data-step="2">
+        <p class="key" id="repair-label"><span>Repair <button class="term" data-word="code">code</button></span></p>
+        <div class="keys" role="radiogroup" aria-labelledby="repair-label">
+          <label><input type="radio" name="view" value="off" checked><span>Off</span></label>
+          <label data-step="4"><input type="radio" name="view" value="half"><span>Half</span></label>
+          <label><input type="radio" name="view" value="on"><span>On</span></label>
+        </div>
+      </div>
+
+      <div class="control" id="control-static" data-step="3">
+        <p class="key"><label for="static">Static</label> <span id="static-text"></span></p>
+        <input type="range" id="static" min="0" max="30" step="0.5">
+        <p class="small">That many <button class="term" data-word="bit">bits</button> arrive
+          <button class="term" data-word="flip">flipped</button>.</p>
+      </div>
+
+      <div class="control" id="control-touch" data-step="5">
+        <p class="key" id="touch-label">When you touch the photo</p>
+        <div class="keys" role="radiogroup" aria-labelledby="touch-label">
+          <label data-step="6"><input type="radio" name="tool" value="look" checked><span>Look closer</span></label>
+          <label><input type="radio" name="tool" value="20"><span>Scratch</span></label>
+          <label><input type="radio" name="tool" value="35"><span>Burn</span></label>
+          <label><input type="radio" name="tool" value="50"><span>Destroy</span></label>
+        </div>
+        <p class="small" id="tool-text"></p>
+        <button type="button" id="clean" hidden>Undo all damage</button>
+      </div>
+
+      <div class="control actions" data-step="7">
+        <button type="button" id="again">Send it again</button>
+        <label class="button file">Use my own photo <input type="file" id="file" accept="image/*"></label>
+        <button type="button" id="built-in" hidden>Back to Mars</button>
+        <button type="button" class="quiet" id="guide-restart">Start the guide again</button>
+        <p class="small" id="file-note" role="status">Your own photo never leaves this computer.</p>
+      </div>
+    </div>
+  </div>
+
+  <section id="dot" class="paper" aria-labelledby="dot-title" hidden>
+    <h2 id="dot-title">One dot, opened up</h2>
+    <p id="dot-where"></p>
+    <div class="ways">
+      <div>
+        <h3>Sent without the code</h3>
+        <div class="greys"><div class="grey" id="bare-grey"></div><span id="bare-text"></span></div>
+        <div class="cells" id="cells6"></div>
+        <p id="bare-why"></p>
+      </div>
+      <div>
+        <h3>Sent with the code</h3>
+        <div class="greys"><div class="grey" id="coded-grey"></div><span id="coded-text"></span></div>
+        <div class="cells" id="cells32"></div>
+        <p id="coded-why"></p>
+        <div class="match" id="match"></div>
+      </div>
+    </div>
+    <p>Red bits arrived flipped. <b>Press any bit to flip it yourself</b> and see how much the
+      <button class="term" data-word="decoder">decoder</button> can take.
+      <a id="dot-more" href="mariner.html">Follow this dot through the decoder</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Photo: channels on Mars seen by Mariner 9, <a href="https://images.nasa.gov/details/PIA15090">PIA15090</a>,
+  NASA/JPL-Caltech, shrunk to 320 × 182 dots with 64 greys. Mariner 9 used this code, but its real dots had 9 bits, not 6.
+  One dot per code word is a simplification for this page.</p>
+  <p>Everything you see is worked out by the Rust model, running in your browser.
+  <a href="https://github.com/HiteshPranav267/mars-to-pqc">Code, tests and notes on GitHub</a>.</p>
+</footer>
+<script src="model.js"></script>
+<script src="common.js"></script>
+<script src="console.js"></script>
+</body>
+</html>

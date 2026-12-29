@@ -11,22 +11,16 @@ function readAddress() {
     state.error = [...p.get("e")].reduce((w, c, i) => (w | (Number(c) << i)) >>> 0, 0);
 }
 
-function setNoise(count) {
-  state.error = randomPositions(count, 32).reduce((e, i) => (e | (1 << i)) >>> 0, 0);
-}
+// How the user's own tries went. A try is one word with a new set of flips.
+const tally = { most: 0, fewest: 33 };
 
 function build() {
   for (let k = 0; k < 6; k++) {
     $("message").append(messageButton(k, () => { state.message ^= 32 >> k; draw(); }));
   }
-  for (let i = 0; i < 32; i++) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.onclick = () => { state.error = (state.error ^ (1 << i)) >>> 0; draw(); };
-    $("word32").append(b);
-  }
+  bitButtons($("word32"), 32, (i) => { state.error = (state.error ^ (1 << i)) >>> 0; draw(); });
   for (const b of document.querySelectorAll("[data-noise]")) {
-    b.onclick = () => { setNoise(Number(b.dataset.noise)); draw(); };
+    b.onclick = () => { state.error = randomErrors(Number(b.dataset.noise), 32); draw(); };
   }
 }
 
@@ -37,17 +31,11 @@ function draw() {
   const errors = rm.ui15_distance(sent, received);
 
   [...$("message").children].forEach((b, k) => showMessageButton(b, bit(state.message, 5 - k)));
-  $("swatch").style.background = `rgb(${Array(3).fill(Math.round(state.message * 255 / 63))})`;
-  $("level").textContent = `as a pixel: grey level ${state.message} of 63`;
+  $("swatch").style.background = grey(state.message);
+  $("level").textContent = `grey number ${state.message} of 63`;
 
-  [...$("word32").children].forEach((b, i) => {
-    const flipped = bit(state.error, i) === 1;
-    b.textContent = bit(received, i);
-    b.className = flipped ? "flipped" : "";
-    b.setAttribute("aria-pressed", flipped);
-    b.setAttribute("aria-label", `position ${i}, received ${bit(received, i)}${flipped ? ", flipped" : ""}`);
-  });
-  $("error-count").textContent = plural(errors, "error");
+  showBits($("word32"), received, state.error);
+  $("error-count").textContent = `${errors} of 32 flipped`;
   drawScores(received, errors);
   drawPatterns();
 }
@@ -70,20 +58,23 @@ function drawScores(received, errors) {
   });
   $("scores").innerHTML = out;
   const runnerUp = Math.max(...scores.filter((_, i) => i !== peak).map(Math.abs));
-  $("scores-text").textContent = `Largest score: ${signed(scores[peak])} at position ${peak}. Next largest size: ${runnerUp}.`;
+  $("scores-text").textContent = `Winner: pattern ${peak} with ${signed(scores[peak])}. The next one is only ${runnerUp} from the middle line. ` +
+    `In binary ${peak} is ${binary(peak, 5)}, which gives m1 to m5, and the winner is ${scores[peak] < 0 ? "below the line, so m0 = 1" : "above the line, so m0 = 0"}.`;
 
   const decoded = rm.ui15_decode(received);
   const right = decoded === state.message;
   $("verdict").className = right && tied === 1 ? "" : "bad";
-  $("verdict-line").textContent = `Decoded ${binary(decoded, 6)}, sent ${binary(state.message, 6)}: ` +
-    (tied > 1 ? (right ? "right, but only by luck" : "wrong guess") : right ? "correct" : "wrong, with no warning");
-  $("verdict-why").textContent =
-    `Position ${peak} is ${binary(peak, 5)}, which gives m1 to m5. The score is ` +
-    `${scores[peak] < 0 ? "negative, so m0 = 1" : "positive, so m0 = 0"}. ` +
-    (tied > 1 ? `But ${tied} scores tie, so this is a guess. The smallest position wins.`
-      : errors <= 7 ? "With 7 errors or fewer the right score is at least 18 and every other is at most 14."
-      : right ? "More than 7 errors is past the guarantee. It worked this time."
-      : "More than 7 errors is past the guarantee, and another codeword was closer.");
+  $("verdict-line").textContent = tied > 1 ? (right ? "Right, but only by luck" : "Fooled: it guessed wrong")
+    : !right ? "Fooled, and it does not know" : errors === 0 ? "Nothing to repair" : "Repaired";
+  $("verdict-why").textContent = `Sent ${binary(state.message, 6)}, decoded ${binary(decoded, 6)}. ` +
+    (tied > 1 ? `${tied} patterns fit equally well, so the decoder takes the first of them.`
+      : errors <= 7 ? "Up to 7 flips are always repaired, wherever they are."
+      : right ? "More than 7 is past the guarantee. It worked this time."
+      : "More than 7 is past the guarantee, and another pattern fits better.");
+  if (right && tied === 1) tally.most = Math.max(tally.most, errors);
+  if (!right) tally.fewest = Math.min(tally.fewest, errors);
+  $("tally").textContent = `Your record: repaired with ${plural(tally.most, "flip")}` +
+    (tally.fewest < 33 ? `, fooled with ${tally.fewest}.` : ". Not fooled yet.");
 }
 
 function drawPatterns() {
@@ -101,7 +92,7 @@ function drawPatterns() {
 loadModel(() => {
   readAddress();
   build();
-  if (state.error === 0 && !location.hash) setNoise(7);
+  if (state.error === 0 && !location.hash) state.error = randomErrors(4, 32);
   draw();
   addEventListener("hashchange", () => { readAddress(); draw(); });
 });
