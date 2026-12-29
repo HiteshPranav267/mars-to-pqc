@@ -98,13 +98,7 @@ pub struct Delivery {
 /// Sends pixel number `index`. Each sent bit flips with probability `error_rate`, separately
 /// from the others. Any pixel can be asked for on its own, in any order, because the random
 /// numbers it uses can be reached with one jump. The answer is always the same.
-pub fn send_pixel(
-    pixel: u8,
-    index: usize,
-    scheme: Scheme,
-    error_rate: f64,
-    seed: u64,
-) -> Delivery {
+pub fn send_pixel(pixel: u8, index: usize, scheme: Scheme, error_rate: f64, seed: u64) -> Delivery {
     let bits = scheme.bits_sent();
     let mut random = Random::new(seed);
     random.skip(index as u64 * bits as u64);
