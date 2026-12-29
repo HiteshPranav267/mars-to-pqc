@@ -35,7 +35,11 @@ function build() {
   $("pipeline").innerHTML = STAGES.map((s) => `<li>${s}</li>`).join("");
   $("registers").innerHTML = Array.from({ length: 32 }, (_, i) =>
     `<div><small>${i}</small><b></b></div>`).join("");
-  $("clock").oninput = (e) => { stop(); goTo(Number(e.target.value)); };
+  $("clock").oninput = (e) => {
+    const clock = Number(e.target.value); // read it first: stop() redraws and puts the slider back
+    stop();
+    goTo(clock);
+  };
   $("restart").onclick = () => { stop(); goTo(0); };
   $("back").onclick = () => { stop(); goTo(state.clock - 1); };
   $("next").onclick = () => { stop(); goTo(state.clock + 1); };
