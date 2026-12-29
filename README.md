@@ -5,13 +5,31 @@
 One error-correcting code, from the Mariner 9 spacecraft (1971) to HQC, a post-quantum key exchange: a Rust
 model, three hardware decoders in SystemVerilog, and pages where you receive a photo from Mars, damage it and repair it.
 
-**[Receive the photo](https://hiteshpranav267.github.io/mars-to-pqc/)**. Nothing to install, also on a phone.
+## How to use it
+
+**Live page: [hiteshpranav267.github.io/mars-to-pqc](https://hiteshpranav267.github.io/mars-to-pqc/)**. Nothing to install, and it works on a phone.
+
+1. Press **Receive the photo**. It arrives full of static.
+2. Set the repair code to **On** and watch it clear up. Turn up the static to find where even the code gives up.
+3. Set it to **Half** and drag the yellow line to compare both versions of the photo.
+4. **Scratch** the photo, or choose **Look closer** and tap a dot to see the bits it travelled as.
+
+The first page guides you through these steps. The other pages go deeper:
+
+| Page | What you do there |
+|---|---|
+| [The photo](https://hiteshpranav267.github.io/mars-to-pqc/) | Receive it, switch the code on, rub damage into it, tap one dot to see its bits. Your own picture works too |
+| [One dot](https://hiteshpranav267.github.io/mars-to-pqc/mariner.html) | Flip any of the 32 bits and see when the decoder gives up |
+| [Eight bits](https://hiteshpranav267.github.io/mars-to-pqc/bits.html) | Follow the small code by hand, one butterfly at a time |
+| [A fair test](https://hiteshpranav267.github.io/mars-to-pqc/photo.html) | Bet on the code against a plain photo sent with the same energy |
+| [On a chip](https://hiteshpranav267.github.io/mars-to-pqc/hardware.html) | Race the three hardware decoders, clock by clock |
+| [Quantum-safe keys](https://hiteshpranav267.github.io/mars-to-pqc/hqc.html) | The code inside HQC, with its official test data |
 
 <a href="docs/Mars_to_PQC_Manual.pdf"><img src="docs/manual/cover.png" width="360" alt="Cover of the manual: Mars, half received"></a>
 
 **[Read the manual](docs/Mars_to_PQC_Manual.pdf)** (PDF, 28 pages): how the code works, the pages step by step, the Rust, and what is proved.
 
-## How to run
+## Run it yourself
 
 You need [Rust](https://rustup.rs) and `rustup target add wasm32-unknown-unknown`.
 
@@ -19,15 +37,6 @@ You need [Rust](https://rustup.rs) and `rustup target add wasm32-unknown-unknown
     cargo run --bin build_ui    # build the model for the browser
 
 Then open `ui/index.html`. No server needed. Every result on the pages comes from the Rust model.
-
-| Page | What you do there |
-|---|---|
-| The photo | Receive it, switch the code on, rub damage into it, tap one dot to see its bits. Your own picture works too |
-| One dot | Flip any of the 32 bits and see when the decoder gives up |
-| Eight bits | Follow the small code by hand, one butterfly at a time |
-| A fair test | Bet on the code against a plain photo sent with the same energy |
-| On a chip | Race the three hardware decoders, clock by clock |
-| Quantum-safe keys | The code inside HQC, with its official test data |
 
 Tests:
 
