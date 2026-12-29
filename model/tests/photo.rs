@@ -53,3 +53,52 @@ fn colours_become_64_grey_levels() {
     let rgba = [0, 0, 0, 255, 255, 255, 255, 255, 0, 255, 0, 255];
     assert_eq!(grey_from_rgba(&rgba), [0, 63, 37]); // 587 * 255 / 1000 = 149, 149 / 4 = 37
 }
+
+#[test]
+fn skipping_random_numbers_lands_on_the_same_ones() {
+    let mut slow = Random::new(1971);
+    let mut quick = Random::new(1971);
+    for _ in 0..320 {
+        slow.next_u64();
+    }
+    quick.skip(320);
+    assert_eq!(slow.next_u64(), quick.next_u64());
+}
+
+/// The console page asks about single pixels. They must match a sender that simply goes
+/// through the picture from start to end with one stream of random numbers.
+#[test]
+fn single_pixels_match_one_long_transmission() {
+    let photo = read_pgm(include_bytes!("../../photo/nirgal-vallis.pgm"));
+    for scheme in [Scheme::Plain, Scheme::Repeat5, Scheme::ReedMuller] {
+        let mut random = Random::new(1971);
+        for (index, &pixel) in photo.pixels.iter().enumerate() {
+            let mut flips = 0;
+            for bit in 0..scheme.bits_sent() {
+                flips |= (random.chance(0.1) as u32) << bit;
+            }
+            let delivery = send_pixel(pixel, index, scheme, 0.1, 1971);
+            assert_eq!(delivery.flips, flips, "{scheme:?}, pixel {index}");
+        }
+    }
+}
+
+/// The recorded table in docs/results/photo_report.txt: 46.511% and 0.137% of 58,240 pixels.
+#[test]
+fn wrong_pixels_match_the_recorded_report() {
+    let photo = read_pgm(include_bytes!("../../photo/nirgal-vallis.pgm"));
+    let wrong = |scheme| wrong_pixels(&photo.pixels, &transmit(&photo.pixels, scheme, 0.1, 1971));
+    assert_eq!(wrong(Scheme::Plain), 27_088);
+    assert_eq!(wrong(Scheme::ReedMuller), 80);
+}
+
+#[test]
+fn damage_is_round_stays_inside_and_never_lowers_the_noise() {
+    let mut damage = vec![0; 10 * 10];
+    paint_damage(&mut damage, 10, 0, 0, 2, 50); // a quarter circle in the corner
+    let painted: Vec<usize> = (0..100).filter(|&i| damage[i] > 0).collect();
+    assert_eq!(painted, [0, 1, 2, 10, 11, 20]);
+    assert_eq!(rate_with_damage(0.1, 0), 0.1);
+    assert_eq!(rate_with_damage(0.1, 50), 0.5);
+    assert_eq!(rate_with_damage(0.3, 20), 0.3);
+}

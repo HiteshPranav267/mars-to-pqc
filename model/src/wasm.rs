@@ -94,6 +94,26 @@ struct PhotoState {
     rgba: Vec<u8>,
     original: Vec<u8>,
     received: Vec<u8>,
+    // For the console page: the same picture sent bare and with the code, and painted damage.
+    bare: Vec<u8>,
+    coded: Vec<u8>,
+    damage: Vec<u8>,
+    rate: f64,
+    seed: u64,
+}
+
+impl PhotoState {
+    fn new_picture(&mut self, pixels: Vec<u8>) {
+        self.bare = vec![0; pixels.len()];
+        self.coded = vec![0; pixels.len()];
+        self.damage = vec![0; pixels.len()];
+        self.original = pixels;
+    }
+
+    fn deliver(&self, index: usize, scheme: photo::Scheme) -> photo::Delivery {
+        let rate = photo::rate_with_damage(self.rate, self.damage[index]);
+        photo::send_pixel(self.original[index], index, scheme, rate, self.seed)
+    }
 }
 
 // A global that can change. RefCell checks at run time that only one user has it at once.
@@ -105,7 +125,7 @@ std::thread_local! {
 #[unsafe(no_mangle)]
 pub extern "C" fn ui_photo_built_in() -> usize {
     let photo = photo::read_pgm(include_bytes!("../../photo/nirgal-vallis.pgm"));
-    PHOTO.with_borrow_mut(|state| state.original = photo.pixels);
+    PHOTO.with_borrow_mut(|state| state.new_picture(photo.pixels));
     photo.width
 }
 
@@ -120,7 +140,7 @@ pub extern "C" fn ui_photo_rgba(pixels: usize) -> *mut u8 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn ui_photo_use_rgba() {
-    PHOTO.with_borrow_mut(|state| state.original = photo::grey_from_rgba(&state.rgba));
+    PHOTO.with_borrow_mut(|state| state.new_picture(photo::grey_from_rgba(&state.rgba)));
 }
 
 #[unsafe(no_mangle)]
@@ -156,6 +176,90 @@ pub extern "C" fn ui_photo_send(scheme: u32, error_rate: f64, seed: u32) -> usiz
 #[unsafe(no_mangle)]
 pub extern "C" fn ui_photo_equal_energy_rate(coded_rate: f64) -> f64 {
     photo::plain_rate_with_equal_energy(coded_rate)
+}
+
+// ---- The console page ------------------------------------------------------------
+//
+// The picture is sent twice with the same noise level: bare (6 bits per pixel) and with the
+// code (32 bits per pixel). `coded` is 0 or 1 and says which of the two a question is about.
+
+fn scheme(coded: u32) -> photo::Scheme {
+    if coded == 0 {
+        photo::Scheme::Plain
+    } else {
+        photo::Scheme::ReedMuller
+    }
+}
+
+/// Sets the noise for everything below. Nothing is sent yet.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_noise(error_rate: f64, seed: u32) {
+    PHOTO.with_borrow_mut(|state| (state.rate, state.seed) = (error_rate, seed as u64));
+}
+
+/// Sends pixels `first` to `last` (not included) both ways. After painting damage only the
+/// rows that were touched need this.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_send(first: usize, last: usize) {
+    PHOTO.with_borrow_mut(|state| {
+        for index in first..last.min(state.original.len()) {
+            state.bare[index] = state.deliver(index, scheme(0)).decoded;
+            state.coded[index] = state.deliver(index, scheme(1)).decoded;
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_picture(coded: u32) -> *const u8 {
+    PHOTO.with_borrow(|state| [&state.bare, &state.coded][coded as usize].as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_wrong(coded: u32) -> usize {
+    PHOTO.with_borrow(|state| {
+        photo::wrong_pixels(&state.original, [&state.bare, &state.coded][coded as usize])
+    })
+}
+
+/// Paints a round spot of damage: inside it, `percent` of the bits flip. 0 percent wipes it clean.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_damage(width: usize, x: i32, y: i32, radius: i32, percent: u8) {
+    PHOTO.with_borrow_mut(|state| {
+        photo::paint_damage(&mut state.damage, width, x, y, radius, percent)
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_clear_damage() {
+    PHOTO.with_borrow_mut(|state| state.damage.fill(0));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_damaged() -> usize {
+    PHOTO.with_borrow(|state| state.damage.iter().filter(|&&d| d > 0).count())
+}
+
+/// Wrong pixels inside the painted damage only.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_shot_wrong_damaged(coded: u32) -> usize {
+    PHOTO.with_borrow(|state| {
+        let received = [&state.bare, &state.coded][coded as usize];
+        (0..received.len())
+            .filter(|&i| state.damage[i] > 0 && received[i] != state.original[i])
+            .count()
+    })
+}
+
+/// One pixel: the bits that were sent (6 or 32 of them).
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_dot_sent(index: usize, coded: u32) -> u32 {
+    PHOTO.with_borrow(|state| state.deliver(index, scheme(coded)).sent)
+}
+
+/// One pixel: a 1 for every bit that flipped.
+#[unsafe(no_mangle)]
+pub extern "C" fn ui_dot_flips(index: usize, coded: u32) -> u32 {
+    PHOTO.with_borrow(|state| state.deliver(index, scheme(coded)).flips)
 }
 
 // ---- The HQC page ---------------------------------------------------------------
